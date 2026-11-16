@@ -1,0 +1,25 @@
+# База и её WAL-файлы: данные разведки не коммитим
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/backup/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# JS
+node_modules/
+npm-debug.log*
+
+# Android: артефакты сборки и отладочный ключ подписи
+mobile/build/
+mobile/debug.keystore
+
+# Отчёты и выгрузки, полученные локально
+*.log
+reports/
+exports/

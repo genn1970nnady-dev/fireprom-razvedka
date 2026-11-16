@@ -1,0 +1,15 @@
+{
+  "name": "razvedka",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Разведка — парсер конкурентов ФАЙЕРПРОМ · СЗФО. Здесь только devDependencies для smoke-тестов интерфейса.",
+  "scripts": {
+    "test:ui": "node test_ui.js",
+    "test:scan": "node test_scan.js",
+    "test:py": "python3 -m unittest discover -s tests -t . -v"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1"
+  },
+  "license": "UNLICENSED"
+}

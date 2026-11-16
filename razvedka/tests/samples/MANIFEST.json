@@ -1,0 +1,26 @@
+{
+  "dozor_microdata.html.gz": {
+    "url": "https://dozor-dveri.ru/catalog/vhodnye-dveri-v-podezd/",
+    "http": 200,
+    "bytes": 245037,
+    "saved": "2026-11-14"
+  },
+  "smk24_dataattrs.html.gz": {
+    "url": "https://www.smk24.ru/shop/dveri-podezdnye-metallicheskie/",
+    "http": 200,
+    "bytes": 231046,
+    "saved": "2026-11-14"
+  },
+  "dverburg_nocurrency.html.gz": {
+    "url": "https://www.dverburg.ru/vhodnye-dveri/podezd/",
+    "http": 200,
+    "bytes": 397357,
+    "saved": "2026-11-14"
+  },
+  "mosdveri_microdata.html.gz": {
+    "url": "https://spb.mosdveri.ru/podezdnye_dveri/",
+    "http": 200,
+    "bytes": 573574,
+    "saved": "2026-11-14"
+  }
+}

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpyScope — Конкурентная разведка в поисковом маркетинге</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>🕵️</text></svg>">
+<style>
+:root{
+  --bg:#0d1220; --bg2:#0a0f1b; --panel:#141b2e; --panel2:#1a2338; --panel3:#1f2942;
+  --line:#232f4d; --line2:#2e3c5f;
+  --text:#e8ecf6; --muted:#8b97b8; --muted2:#5f6b8f;
+  --accent:#ffb020; --accent2:#ff7a18; --cyan:#3fd2ff; --green:#2ecc71; --red:#ff5c5c; --violet:#a78bfa;
+  --radius:14px; --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:radial-gradient(1200px 700px at 85% -10%, rgba(255,176,32,.08), transparent 55%),
+             radial-gradient(900px 600px at -10% 110%, rgba(63,210,255,.07), transparent 55%),
+             var(--bg);
+  color:var(--text);
+  font:14px/1.5 "Inter",-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-feature-settings:"tnum" 1;
+  -webkit-font-smoothing:antialiased;
+}
+/* ============ Каркас ============ */
+.layout{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+.sidebar{
+  background:var(--bg2);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:22px 16px 16px;gap:4px;
+  position:sticky;top:0;height:100vh;
+}
+.logo{display:flex;align-items:center;gap:12px;padding:4px 8px 18px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.logo-badge{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(255,150,30,.35);flex:0 0 auto}
+.logo-badge svg{width:24px;height:24px;stroke:#221500;stroke-width:2.1;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.logo h1{font-size:19px;letter-spacing:.2px;font-weight:800;background:linear-gradient(90deg,#ffd977,#ffb020);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{display:block;font-size:10.5px;color:var(--muted);font-weight:500;letter-spacing:.2px;margin-top:1px}
+.nav-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted2);padding:10px 12px 6px;font-weight:700}
+.nav-btn{
+  display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:none;border-radius:10px;
+  background:transparent;color:var(--muted);cursor:pointer;font:500 13.5px/1.2 inherit;text-align:left;transition:.15s;
+}
+.nav-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;opacity:.85}
+.nav-btn:hover{background:var(--panel);color:var(--text)}
+.nav-btn.active{background:linear-gradient(135deg,rgba(255,176,32,.16),rgba(255,122,24,.13));color:#ffd977;box-shadow:inset 0 0 0 1px rgba(255,176,32,.35)}
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;font-size:11px;color:var(--muted2)}
+.side-foot b{color:var(--muted);font-weight:600}
+.pill{display:inline-block;padding:1px 7px;border-radius:99px;background:var(--panel3);color:var(--cyan);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.main{padding:26px 30px 60px;max-width:1460px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.topbar h2{font-size:23px;font-weight:800;letter-spacing:-.02em}
+.topbar p{color:var(--muted);font-size:12.5px;margin-top:2px}
+.snapshot{font-size:11.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 14px;white-space:nowrap}
+.snapshot b{color:var(--cyan)}
+/* ============ Карточки / KPI ============ */
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(4,1fr);margin-bottom:18px}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px;box-shadow:var(--shadow)}
+.card h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi .label{font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;font-weight:700;display:flex;align-items:center;gap:8px}
+.kpi .value{font-size:27px;font-weight:800;margin:8px 0 2px;letter-spacing:-.02em}
+.kpi .sub{font-size:11px;color:var(--muted2)}
+.kpi .ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--panel3)}
+.kpi .ico svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kpi .ico.c2 svg{stroke:var(--cyan)} .kpi .ico.c3 svg{stroke:var(--green)} .kpi .ico.c4 svg{stroke:var(--violet)}
+/* ============ Таблицы ============ */
+.tbl-wrap{overflow:auto;border-radius:10px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
+th{background:var(--panel2);color:var(--muted);text-align:left;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:9px 12px;position:sticky;top:0}
+td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:middle}
+tr:nth-child(even) td{background:rgba(255,255,255,.015)}
+tr:hover td{background:rgba(255,176,32,.05)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.tag.buy{background:rgba(255,176,32,.15);color:#ffcf6b}
+.tag.info{background:rgba(63,210,255,.13);color:#7fe0ff}
+.tag.nav{background:rgba(167,139,250,.16);color:#c4b0ff}
+.up{color:var(--green);font-weight:700}
+.down{color:var(--red);font-weight:700}
+.flat{color:var(--muted)}
+/* ============ Кнопки / селекты ============ */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+select,button.btn{
+  background:var(--panel2);border:1px solid var(--line2);color:var(--text);
+  border-radius:10px;padding:9px 12px;font:500 13px inherit;outline:none;min-width:170px;
+}
+select:focus{border-color:var(--accent)}
+.btn{cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.15s;font-weight:700}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#241300;box-shadow:0 6px 18px rgba(255,150,30,.35)}
+.btn.primary:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(255,150,30,.45)}
+.btn.ghost{background:var(--panel2)}
+.btn.ghost:hover{border-color:var(--accent);color:#ffd977}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* ============ Горизонтальные бары ============ */
+.hbar{display:grid;grid-template-columns:170px 1fr 64px;align-items:center;gap:10px;margin:7px 0}
+.hbar .name{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.hbar .track{background:var(--panel3);border-radius:6px;height:16px;overflow:hidden}
+.hbar .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));min-width:2px;transition:width .8s cubic-bezier(.2,.7,.3,1)}
+.hbar .fill.cyan{background:linear-gradient(90deg,#1fb6e0,var(--cyan))}
+.hbar .val{font-size:12px;font-weight:700;text-align:left}
+.hbar.client .name{color:#ffd977;font-weight:800}
+.hbar.client .fill{background:linear-gradient(90deg,#ffd34d,#ff9a1f)}
+.client-badge{display:inline-block;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#241300;font-size:9px;font-weight:800;border-radius:5px;padding:1px 5px;letter-spacing:.06em;vertical-align:middle;margin-right:5px}
+/* ============ Линейный график ============ */
+.chart-box{position:relative}
+canvas.chart{width:100%;height:280px;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:7px}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+.tooltip{position:absolute;pointer-events:none;background:#0b0f1d;border:1px solid var(--line2);border-radius:8px;padding:8px 11px;font-size:11.5px;box-shadow:var(--shadow);display:none;z-index:5;white-space:nowrap}
+.tooltip b{color:#ffd977}
+/* ============ Битва ============ */
+.versus{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch;margin-bottom:16px}
+.vs-card{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--radius);padding:16px;text-align:center}
+.vs-card.hero-a{box-shadow:inset 0 3px 0 var(--accent)}
+.vs-card.hero-b{box-shadow:inset 0 3px 0 var(--cyan)}
+.vs-card .dom{font-size:16px;font-weight:800;margin-bottom:2px}
+.vs-card .tt{font-size:11px;color:var(--muted);min-height:32px}
+.vs-num{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:8px 0 0}
+.vs-num small{font-size:11px;color:var(--muted);display:block;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-top:2px}
+.vs-badge{align-self:center;font-weight:900;font-size:15px;color:var(--muted2);background:var(--panel3);border-radius:12px;padding:14px 12px;letter-spacing:.1em}
+.splitbar{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:8px 0 4px;border:1px solid var(--line)}
+.splitbar .a{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.splitbar .b{background:linear-gradient(90deg,#1fb6e0,var(--cyan))}
+.splitbar-labels{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+.two-col{grid-template-columns:1fr 1fr}
+/* ============ Gap ============ */
+.gap-summary{grid-template-columns:repeat(3,1fr);margin:14px 0}
+.mini{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:14px}
+.mini .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.mini .v{font-size:24px;font-weight:800;margin-top:6px;letter-spacing:-.02em}
+.mini .s{font-size:11px;color:var(--muted2);margin-top:2px}
+/* ============ Реклама: превью объявлений ============ */
+.ad-card{background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:13px 14px;margin-bottom:10px;transition:.15s}
+.ad-card:hover{border-color:var(--line2);box-shadow:var(--shadow)}
+.ad-url{color:#34d399;font-size:11.5px;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-title{color:#8ab4ff;font-size:14.5px;font-weight:600;margin-bottom:4px}
+.ad-text{color:#c6cde4;font-size:12.5px;line-height:1.45}
+.ad-meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:10.5px;color:var(--muted)}
+.ad-meta b{color:#ffd977}
+.pos-badge{background:rgba(52,211,153,.13);color:#34d399;border-radius:6px;padding:1px 8px;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+.scroll-block{max-height:520px;overflow:auto;padding-right:4px}
+.two-pane{grid-template-columns:minmax(380px,5fr) 7fr}
+/* ============ Разное ============ */
+.hidden{display:none !important}
+.loading{color:var(--muted);font-size:12.5px;padding:26px;text-align:center}
+.note{font-size:11px;color:var(--muted2);margin-top:10px}
+.empty{color:var(--muted);text-align:center;padding:30px;font-size:13px}
+.skel{background:linear-gradient(100deg,var(--panel2) 30%,var(--panel3) 50%,var(--panel2) 70%);background-size:200% 100%;animation:sk 1.4s infinite;border-radius:8px;height:14px;margin:8px 0}
+@keyframes sk{to{background-position:-200% 0}}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.two-pane{grid-template-columns:1fr}.gap-summary{grid-template-columns:1fr 1fr}}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px;gap:6px}
+  .logo{border:none;margin:0;padding:0 8px 0 0}
+  .nav-label,.side-foot{display:none}
+  .nav-btn{width:auto;padding:8px 10px}
+  .main{padding:18px 14px 40px}
+  .two-col{grid-template-columns:1fr}
+  .versus{grid-template-columns:1fr}
+  .vs-badge{justify-self:center;padding:8px 16px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ═══════════════ САЙДБАР ═══════════════ -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><circle cx="11" cy="11" r="2.6"/></svg>
+      </div>
+      <div>
+        <h1>SpyScope</h1>
+        <small>Разведка конкурентов в поиске</small>
+      </div>
+    </div>
+
+    <div class="nav-label">Модули</div>
+    <button class="nav-btn active" data-tab="overview">
+      <svg viewBox="0 0 24 24"><path d="M3 13h4v7H3zM10 9h4v11h-4zM17 5h4v15h-4z"/></svg>
+      Обзор рынка
+    </button>
+    <button class="nav-btn" data-tab="battle">
+      <svg viewBox="0 0 24 24"><path d="M4 4l7 9-7 7M20 4l-7 9 7 7"/></svg>
+      Битва доменов
+    </button>
+    <button class="nav-btn" data-tab="gap">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+      Gap-анализ семантики
+    </button>
+    <button class="nav-btn" data-tab="ads">
+      <svg viewBox="0 0 24 24"><path d="M3 11l18-6-6 18-2.5-7.5z"/></svg>
+      Реклама конкурентов
+    </button>
+
+    <div class="side-foot">
+      <div class="pill">Demo data</div>
+      <div><b>Клиент:</b> fire-prom.ru — технические и противопожарные двери (B2B)</div>
+      <div style="margin-top:4px"><b>Источник:</b> детерминированный генератор (частотность ~ Wordstat СПб, позиции ~ SERP API)</div>
+      <div style="margin-top:4px">Подмена на боевой ETL (Wordstat + DataForSEO → ClickHouse) описана в README.</div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════ КОНТЕНТ ═══════════════ -->
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h2 id="page-title">Обзор рынка</h2>
+        <p id="page-sub">fire-prom.ru против 79 конкурентов · технические и противопожарные двери · СПб и ЛО</p>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <div class="field" style="gap:4px">
+          <label for="region-select">Регион среза</label>
+          <select id="region-select" style="min-width:210px;padding:8px 12px">
+            <option value="spb">Санкт-Петербург</option>
+            <option value="lo">Ленинградская область</option>
+            <option value="szfo">СЗФО (весь округ)</option>
+          </select>
+        </div>
+        <div class="snapshot">Срез данных: <b id="snapshot-date">…</b> · регион: <b id="region-label">Санкт-Петербург</b></div>
+      </div>
+    </div>
+
+    <!-- ───────── TAB: ОБЗОР ───────── -->
+    <section id="tab-overview" class="tab-panel">
+      <div class="grid kpis" id="meta-kpis"></div>
+
+      <div class="grid two-pane" style="margin-bottom:16px">
+        <div class="card">
+          <h3>🚀 «Взлёты» и падения за 30 дней <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">видимость Yandex+Google</span></h3>
+          <div id="movers-table"><div class="loading">Загрузка…</div></div>
+        </div>
+        <div class="card">
+          <h3>📈 Динамика видимости (30 дней)</h3>
+          <div class="chart-box">
+            <canvas class="chart" id="chart-overview"></canvas>
+            <div class="tooltip" id="tip-overview"></div>
+          </div>
+          <div class="legend" id="legend-overview"></div>
+          <div class="note">Видимость = Σ Wordstat × CTR(позиция) / (Σ Wordstat × 0.35) × 100. Рост индекса = рост доли спроса, которую домен забирает из поиска.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🏆 Рейтинг доменов по видимости (свежий срез)</h3>
+        <div id="visibility-ranking"><div class="loading">Загрузка…</div></div>
+      </div>
+    </section>
+
+    <!-- ───────── TAB: БИТВА ───────── -->
+    <section id="tab-battle" class="tab-panel hidden">
+      <div class="controls card" style="padding:16px">
+        <div class="field"><label for="battle-a">Домен A</label><select id="battle-a"></select></div>
+        <div class="field"><label for="battle-b">Домен B</label><select id="battle-b"></select></div>
+        <div class="field"><label for="battle-engine">Поисковик</label>
+          <select id="battle-engine"><option value="all">Yandex + Google</option><option value="yandex">Yandex</option><option value="google">Google</option></select>
+        </div>
+        <button class="btn primary" id="battle-run"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 11-13h-7z"/></svg>Сравнить домены</button>
+      </div>
+      <div id="battle-result"></div>
+    </section>
+
+    <!-- ───────── TAB: GAP ───────── -->
+    <section id="tab-gap" class="tab-panel hidden">
+      <div class="controls card" style="padding:16px">
+        <div class="field"><label for="gap-my">Мой домен</label><select id="gap-my"></select></div>
+        <div class="field"><label for="gap-comp">Домен конкурента</label><select id="gap-comp"></select></div>
+        <div class="field"><label for="gap-engine">Поисковик</label>
+          <select id="gap-engine"><option value="all">Yandex + Google</option><option value="yandex">Yandex</option><option value="google">Google</option></select>
+        </div>
+        <button class="btn primary" id="gap-run"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>Найти упущения</button>
+        <a class="btn ghost" id="gap-csv" href="#"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>Скачать CSV</a>
+      </div>
+      <div class="card">
+        <h3>🎯 Упущенные услуги и оборудование: конкурент в топ-50 — вас нет в топ-100 <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">по фразам ядра, топ-100</span></h3>
+        <div class="grid gap-summary" id="gap-summary"></div>
+        <div class="tbl-wrap" style="max-height:480px;overflow:auto"><table id="gap-table">
+          <thead><tr><th>#</th><th>Фраза</th><th class="num">Wordstat, показов/мес</th><th class="num">CPC, ₽</th><th>Интент</th><th class="num">Поз. конкурента</th><th class="num">Кликов/день (потенциал)</th></tr></thead>
+          <tbody><tr><td colspan="7" class="empty">Выберите домены и нажмите «Найти упущения»</td></tr></tbody>
+        </table></div>
+        <div class="note">Логика: NOT EXISTS по свежему срезу, навигационные (брендовые) фразы исключены. Частотность — по СПб; позиции — по выбранному региону. CSV: разделитель «;», UTF-8 BOM.</div>
+      </div>
+    </section>
+
+    <!-- ───────── TAB: РЕКЛАМА ───────── -->
+    <section id="tab-ads" class="tab-panel hidden">
+      <div class="controls card" style="padding:16px">
+        <div class="field"><label for="ads-domain">Домен конкурента</label><select id="ads-domain"></select></div>
+        <div class="field"><label for="ads-engine">Площадка</label>
+          <select id="ads-engine"><option value="all">Все (Яндекс.Директ + Google Ads)</option><option value="yandex">Яндекс.Директ</option><option value="google">Google Ads</option></select>
+        </div>
+        <button class="btn primary" id="ads-run"><svg viewBox="0 0 24 24"><path d="M3 11l18-6-6 18-2.5-7.5z"/></svg>Показать закупку</button>
+        <a class="btn ghost" id="ads-csv" href="#"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>Скачать CSV</a>
+      </div>
+      <div class="grid kpis" id="ads-kpis" style="margin-bottom:16px"></div>
+      <div class="grid two-pane">
+        <div class="card">
+          <h3>✍️ Креативы конкурента <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">заголовок → посадочная страница услуги</span></h3>
+          <div class="scroll-block" id="ads-cards"><div class="loading">Загрузка…</div></div>
+        </div>
+        <div class="card">
+          <h3>📋 Закупаемые ключи <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">по расходу в день</span></h3>
+          <div class="tbl-wrap" style="max-height:560px;overflow:auto"><table id="ads-table">
+            <thead><tr><th>Ключ</th><th>Площадка</th><th class="num">Wordstat</th><th class="num">CPC, ₽</th><th class="num">Кликов/день</th><th class="num">Бюджет/день, ₽</th></tr></thead>
+            <tbody><tr><td colspan="6" class="empty">Выберите домен</td></tr></tbody>
+          </table></div>
+          <div class="note">Оценки CPC и бюджета — B2B-модель уровня «десятки–сотни тысяч ₽ в месяц» (клики дорогие: крупные сделки). Клики/день = Wordstat региона /30 × CTR позиции. В CSV есть колонка «Посадочная страница» — видно, какие страницы услуг/каталога продвигает конкурент.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+'use strict';
+/* ============ Утилиты ============ */
+const $ = (s, p=document) => p.querySelector(s);
+const $$ = (s, p=document) => [...p.querySelectorAll(s)];
+const fmtInt = n => (n ?? 0).toLocaleString('ru-RU');
+const fmt1 = n => (n ?? 0).toLocaleString('ru-RU', {minimumFractionDigits:1, maximumFractionDigits:1});
+const fmtMoney = n => (n ?? 0).toLocaleString('ru-RU', {maximumFractionDigits:0}) + ' ₽';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api = async p => { const r = await fetch(p); if(!r.ok) throw new Error('HTTP '+r.status+' — '+(await r.text()).slice(0,120)); return r.json(); };
+const intentTag = i => `<span class="tag ${i}">${i==='buy'?'Купить':i==='info'?'Инфо':'Навиг.'}</span>`;
+const ENGINE_COLORS = ['#ffb020','#3fd2ff','#a78bfa','#2ecc71','#ff7a18','#ff5c5c','#7fe0ff'];
+
+/* ============ Линейный canvas-график с тултипом ============ */
+function lineChart(canvasId, tipId, seriesMap, opts={}) {
+  const canvas = document.getElementById(canvasId);
+  const tip = document.getElementById(tipId);
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W*dpr; canvas.height = H*dpr; ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+
+  const names = Object.keys(seriesMap);
+  const all = names.flatMap(n => seriesMap[n].map(p => p.v));
+  if(!all.length){ ctx.fillStyle='#8b97b8'; ctx.font='13px Inter'; ctx.fillText('Нет данных', 20, 40); return; }
+  const maxV = Math.max(...all)*1.15 || 1, minV = 0;
+  const padL=44, padR=10, padT=14, padB=30;
+  const plotW = W-padL-padR, plotH = H-padT-padB;
+  const xs = seriesMap[names[0]].map(p => p.d);
+  const x = i => padL + (xs.length<=1 ? plotW/2 : i/(xs.length-1)*plotW);
+  const y = v => padT + plotH - (v-minV)/(maxV-minV)*plotH;
+
+  // сетка + подписи Y
+  ctx.font = '10px Inter, sans-serif';
+  for(let g=0; g<=4; g++){
+    const v = minV + (maxV-minV)*g/4, yy = y(v);
+    ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.moveTo(padL,yy); ctx.lineTo(W-padR,yy); ctx.stroke();
+    ctx.fillStyle = '#5f6b8f'; ctx.textAlign='right'; ctx.fillText(fmt1(v), padL-8, yy+3);
+  }
+  // подписи X (первый/середина/последний)
+  ctx.textAlign='center'; ctx.fillStyle='#5f6b8f';
+  const tick = (i) => { const d=xs[i]; if(d) ctx.fillText(d.slice(5).split('-').reverse().join('.'), x(i), H-10); };
+  tick(0); tick(Math.floor((xs.length-1)/2)); tick(xs.length-1);
+
+  // линии
+  const pts = {};
+  names.forEach((n, ni) => {
+    const color = ENGINE_COLORS[ni % ENGINE_COLORS.length];
+    const series = seriesMap[n];
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.lineJoin='round'; ctx.beginPath();
+    series.forEach((p,i)=>{ const px=x(i), py=y(p.v); i?ctx.lineTo(px,py):ctx.moveTo(px,py); });
+    ctx.stroke();
+    // заливка под первой линией
+    if(ni===0){
+      const grad = ctx.createLinearGradient(0,padT,0,padT+plotH);
+      grad.addColorStop(0,'rgba(255,176,32,.22)'); grad.addColorStop(1,'rgba(255,176,32,0)');
+      ctx.lineTo(x(series.length-1), padT+plotH); ctx.lineTo(x(0), padT+plotH); ctx.closePath();
+      ctx.fillStyle = grad; ctx.fill();
+    }
+    pts[n] = series.map((p,i)=>({px:x(i), py:y(p.v), v:p.v, d:p.d}));
+  });
+
+  // тултип
+  canvas.onmousemove = e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    let best=null, bestDist=1e9;
+    for(const n of names) for(const p of pts[n]) { const dist=Math.abs(p.px-mx); if(dist<bestDist){bestDist=dist;best={n,p};} }
+    if(best && bestDist < 40){
+      tip.style.display='block';
+      tip.innerHTML = `<b>${esc(best.n)}</b><br>${best.p.d} · видимость <b>${fmt1(best.p.v)}</b>`;
+      const tx = Math.min(Math.max(best.p.px+12, 8), W-150);
+      tip.style.left = tx+'px'; tip.style.top = (best.p.py-14)+'px';
+    } else tip.style.display='none';
+  };
+  canvas.onmouseleave = () => tip.style.display='none';
+}
+
+/* ============ Рендер: Обзор рынка ============ */
+const TAB_TITLES = {
+  overview:['Обзор рынка','fire-prom.ru против 79 конкурентов · технические и противопожарные двери · СПб и ЛО'],
+  battle:['Битва доменов','fire-prom.ru vs конкурент: общая семантика по дверям, «кто выше» и уникальные фразы'],
+  gap:['Gap-анализ семантики','Двери EI60/EI90 и опции: конкурент в топ-50, а fire-prom.ru — вне топ-100'],
+  ads:['Реклама конкурентов','Закупаемые ключи по дверям, бюджеты и креативы · посадочные страницы'],
+};
+const MY_DOMAIN = 'fire-prom.ru';
+let domainsCache = [];
+let metaCache = null;
+const state = {region: 'spb'};
+const regQ = () => 'region=' + encodeURIComponent(state.region);
+const REGION_LABELS = {spb: 'Санкт-Петербург', lo: 'Ленинградская область', szfo: 'СЗФО'};
+
+async function initOverview(){
+  metaCache = await api('/api/meta?' + regQ());
+  $('#snapshot-date').textContent = metaCache.latest_snapshot;
+  $('#region-label').textContent = REGION_LABELS[state.region];
+  domainsCache = await api('/api/domains?' + regQ());
+  const meta = metaCache;
+  $('#meta-kpis').innerHTML = `
+    <div class="card kpi"><div class="label"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>Ключей в ядре</div>
+      <div class="value">${fmtInt(meta.keywords_in_base)}</div><div class="sub">Σ Wordstat СПб: ${fmtInt(meta.keywords_wordstat_sum)} показов/мес</div></div>
+    <div class="card kpi"><div class="label"><div class="ico c2"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M21 7v6h-6"/></svg></div>Срезов позиций</div>
+      <div class="value">${fmtInt(meta.position_rows)}</div><div class="sub">Yandex + Google · 30 дней · ${esc(REGION_LABELS[state.region])}</div></div>
+    <div class="card kpi"><div class="label"><div class="ico c3"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></div>Доменов в нише</div>
+      <div class="value">${domainsCache.length}</div><div class="sub">fire-prom.ru + ${domainsCache.length - 1} конкурент · СПб/ЛО</div></div>
+    <div class="card kpi"><div class="label"><div class="ico c4"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></div>Источник данных</div>
+      <div class="value" style="font-size:17px;line-height:1.3;padding-top:4px">demo-generator</div><div class="sub">замена на Wordstat + DataForSEO описана в README</div></div>`;
+
+  const movers = await api('/api/movers?' + regQ());
+  // 80 доменов не влезут в таблицу: топ-10 по Δ + fire-prom.ru закреплён всегда
+  const byDelta = [...movers].sort((x, y) => y.vis_delta - x.vis_delta);
+  let view = byDelta.slice(0, 10);
+  const me = movers.find(m => m.domain === MY_DOMAIN);
+  if(me && !view.includes(me)) view.push(me);
+  const nameCell = m => m.domain === MY_DOMAIN
+    ? `<span class="client-badge">КЛИЕНТ</span><b>${esc(m.domain)}</b>` : `<b>${esc(m.domain)}</b>`;
+  const rows = view.map(m => {
+    const cls = m.vis_delta_pct > 1 ? 'up' : m.vis_delta_pct < -1 ? 'down' : 'flat';
+    const arrow = m.vis_delta_pct > 1 ? '▲' : m.vis_delta_pct < -1 ? '▼' : '•';
+    return `<tr><td>${nameCell(m)}</td><td class="num">${fmt1(m.vis_last)}</td>
+      <td class="num ${cls}">${arrow} ${fmt1(Math.abs(m.vis_delta))} (${m.vis_delta_pct>0?'+':''}${fmt1(m.vis_delta_pct)}%)</td>
+      <td class="num">${fmtInt(m.traffic_last)}</td>
+      <td class="num">${m.ad_spend_last ? fmtMoney(m.ad_spend_last)+'/день' : '—'}</td></tr>`;
+  }).join('');
+  $('#movers-table').innerHTML = `<div class="tbl-wrap"><table>
+    <thead><tr><th>Домен <span style="color:var(--muted2);text-transform:none">(топ-10 по Δ + клиент)</span></th><th class="num">Видимость (ср. 5 дн.)</th><th class="num">Δ конец vs начало</th><th class="num">Трафик, визитов/день</th><th class="num">Реклама</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+
+  // Рейтинг + график: топ-2 лидера + fire-prom.ru на графике
+  let top3 = domainsCache.slice(0, 2).map(d => d.domain);
+  if(!top3.includes(MY_DOMAIN)) top3.push(MY_DOMAIN);
+  const rankView = domainsCache.slice(0, 10);
+  const clientRank = domainsCache.findIndex(d => d.domain === MY_DOMAIN);
+  if(clientRank >= 10) rankView.push(domainsCache[clientRank]);
+  const maxVis = domainsCache[0]?.visibility || 1;
+  const rank = rankView.map(d => `
+    <div class="hbar${d.domain === MY_DOMAIN ? ' client' : ''}"><div class="name" title="${esc(d.title)}">${d.domain === MY_DOMAIN ? '★ ' : ''}${esc(d.domain)}</div>
+      <div class="track"><div class="fill" style="width:${Math.min(100, d.visibility/maxVis*100)}%"></div></div>
+      <div class="val">${fmt1(d.visibility)}</div></div>`).join('');
+  $('#visibility-ranking').innerHTML = rank + `<div class="note">Индекс видимости: доля спроса по ${fmtInt(meta.keywords_in_base)} фразам ядра, которую домен забирает из органической выдачи · срез: ${esc(REGION_LABELS[state.region])} · показаны топ-10 + клиент (★)</div>`;
+
+  const vs = await api('/api/visibility-series?domains=' + encodeURIComponent(top3.join(',')) + '&' + regQ());
+  lineChart('chart-overview', 'tip-overview', vs.series);
+  $('#legend-overview').innerHTML = top3.map((n,i)=>`<span><i class="dot" style="background:${ENGINE_COLORS[i]}"></i>${n === MY_DOMAIN ? '★ ' : ''}${esc(n)}</span>`).join('');
+}
+
+/* ============ Битва доменов ============ */
+function fillDomainSelects(){
+  const opts = domainsCache.map(d=>`<option value="${esc(d.domain)}">${esc(d.domain)}</option>`).join('');
+  ['battle-a','gap-my','ads-domain'].forEach(id => $('#'+id).innerHTML = opts);
+  ['battle-b','gap-comp'].forEach(id => $('#'+id).innerHTML = opts);
+  $('#battle-a').value = 'fire-prom.ru'; $('#battle-b').value = 'zmdognebor.ru';
+  $('#gap-my').value = 'fire-prom.ru';  $('#gap-comp').value = 'kmd-doors.ru';
+  $('#ads-domain').value = 'kmd-doors.ru';
+}
+
+async function runBattle(){
+  const a = $('#battle-a').value, b = $('#battle-b').value, engine = $('#battle-engine').value;
+  const box = $('#battle-result');
+  if(a === b){ box.innerHTML = '<div class="card empty">Выберите два разных домена 🙂</div>'; return; }
+  box.innerHTML = '<div class="card loading">Сравниваем выдачу…</div>';
+  const d = await api(`/api/battle?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}&engine=${engine}&` + regQ());
+  if(d.error){ box.innerHTML = `<div class="card empty">${esc(d.error)}</div>`; return; }
+  const k = d.keywords, r = d.roll;
+  const ra = r[a]||{}, rb = r[b]||{};
+  const tot = (k.shared + k.only_a + k.only_b) || 1;
+  const betterTot = (d.better.a + d.better.b) || 1;
+  const pctA = Math.round(d.better.a/betterTot*100), pctB = 100 - pctA;
+
+  const rowPos = (pa, pb) => {
+    const cls = pa < pb ? 'up' : pa > pb ? 'down' : 'flat';
+    return `<span class="${cls}">${pa}</span>`;
+  };
+  const sharedRows = d.shared_top.map((s,i)=>`<tr><td class="num">${i+1}</td><td>${esc(s.phrase)} ${intentTag(s.intent)}</td>
+    <td class="num">${fmtInt(s.wordstat)}</td><td class="num">${fmt1(s.cpc)}</td>
+    <td class="num">${rowPos(s.pos_a, s.pos_b)} vs <span class="flat">${s.pos_b}</span></td></tr>`).join('');
+  const onlyRows = list => list.map(t=>`<tr><td>${esc(t.phrase)}</td><td class="num">${fmtInt(t.wordstat_count)}</td><td class="num">${t.position}</td></tr>`).join('');
+
+  box.innerHTML = `
+  <div class="versus">
+    <div class="vs-card hero-a"><div class="dom">${esc(a)}</div><div class="tt">${esc((ra.title||'').split('—')[0].trim() || a)}</div>
+      <div class="vs-num">${fmtInt(k.a_total)}<small>фраз в топ-100</small></div>
+      <div class="vs-num" style="font-size:22px;color:var(--accent)">${fmt1(ra.visibility||0)}<small>индекс видимости</small></div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="vs-card hero-b"><div class="dom">${esc(b)}</div><div class="tt">${esc((rb.title||'').split('—')[0].trim() || b)}</div>
+      <div class="vs-num">${fmtInt(k.b_total)}<small>фраз в топ-100</small></div>
+      <div class="vs-num" style="font-size:22px;color:var(--cyan)">${fmt1(rb.visibility||0)}<small>индекс видимости</small></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3>⚖️ Пересечение семантики <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">свежий срез · ${esc(d.latest)}</span></h3>
+    <div style="display:flex;gap:22px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:10px">
+      <span>🟠 Только у <b style="color:var(--text)">${esc(a)}</b>: <b style="color:var(--accent)">${fmtInt(k.only_a)}</b></span>
+      <span>🔵 Общих: <b style="color:var(--text)">${fmtInt(k.shared)}</b></span>
+      <span>🔵 Только у <b style="color:var(--text)">${esc(b)}</b>: <b style="color:var(--cyan)">${fmtInt(k.only_b)}</b></span>
+    </div>
+    <div class="splitbar"><div class="a" style="width:${k.only_a/tot*100}%"></div><div class="a" style="width:${k.shared/tot*100}%;opacity:.45"></div><div class="b" style="width:${k.only_b/tot*100}%"></div></div>
+    <div class="splitbar-labels"><span>${esc(a)} (эксклюзив)</span><span>общая зона</span><span>${esc(b)} (эксклюзив)</span></div>
+    <div style="margin-top:14px;font-size:12.5px;color:var(--muted)">Кто выше в <b style="color:var(--text)">${fmtInt(k.shared)}</b> общих фразах:</div>
+    <div class="splitbar" style="margin-top:6px"><div class="a" style="width:${pctA}%"></div><div class="b" style="width:${pctB}%"></div></div>
+    <div class="splitbar-labels"><span>${esc(a)} — выше в ${pctA}% фраз</span><span>${esc(b)} — выше в ${pctB}% фраз</span></div>
+  </div>
+
+  <div class="grid two-col" style="margin-bottom:16px">
+    <div class="card">
+      <h3>📊 Попадания в топ</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Метрика</th><th class="num">${esc(a)}</th><th class="num">${esc(b)}</th></tr></thead>
+        <tbody>
+          <tr><td>Топ-10 фраз</td><td class="num">${fmtInt(ra.top10)}</td><td class="num">${fmtInt(rb.top10)}</td></tr>
+          <tr><td>Топ-50 фраз</td><td class="num">${fmtInt(ra.top50)}</td><td class="num">${fmtInt(rb.top50)}</td></tr>
+          <tr><td>Топ-100 фраз</td><td class="num">${fmtInt(ra.top100)}</td><td class="num">${fmtInt(rb.top100)}</td></tr>
+          <tr><td>Трафик, визитов/день (оценка)</td><td class="num">${fmtInt(ra.traffic)}</td><td class="num">${fmtInt(rb.traffic)}</td></tr>
+        </tbody></table></div>
+      <div class="note">Поисковик: ${engine === 'all' ? 'Yandex + Google' : engine}. Трафик = Σ Wordstat/30 × CTR(позиция).</div>
+    </div>
+    <div class="card chart-box">
+      <h3>📈 Видимость за 30 дней</h3>
+      <canvas class="chart" id="chart-battle"></canvas>
+      <div class="tooltip" id="tip-battle"></div>
+      <div class="legend"><span><i class="dot" style="background:var(--accent)"></i>${esc(a)}</span><span><i class="dot" style="background:var(--cyan)"></i>${esc(b)}</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3>🤝 Самые частотные общие фразы <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">где идёт борьба</span></h3>
+    <div class="tbl-wrap" style="max-height:380px;overflow:auto"><table><thead><tr><th>#</th><th>Фраза</th><th class="num">Wordstat</th><th class="num">CPC, ₽</th><th class="num">${esc(a)} vs ${esc(b)}</th></tr></thead><tbody>${sharedRows || '<tr><td colspan="5" class="empty">Нет общих фраз</td></tr>'}</tbody></table></div>
+  </div>
+
+  <div class="grid two-col">
+    <div class="card"><h3>🟠 Только у ${esc(a)} <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">его сильные стороны</span></h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Фраза</th><th class="num">Wordstat</th><th class="num">Поз.</th></tr></thead><tbody>${onlyRows(d.only_a_top) || '<tr><td colspan="3" class="empty">—</td></tr>'}</tbody></table></div></div>
+    <div class="card"><h3>🔵 Только у ${esc(b)} <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">угроза / точка роста</span></h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Фраза</th><th class="num">Wordstat</th><th class="num">Поз.</th></tr></thead><tbody>${onlyRows(d.only_b_top) || '<tr><td colspan="3" class="empty">—</td></tr>'}</tbody></table></div></div>
+  </div>`;
+
+  const vs = await api('/api/visibility-series?domains=' + encodeURIComponent(a + ',' + b) + '&engine=' + engine + '&' + regQ());
+  lineChart('chart-battle', 'tip-battle', vs.series);
+}
+
+/* ============ Gap-анализ ============ */
+async function runGap(){
+  const my = $('#gap-my').value, comp = $('#gap-comp').value, engine = $('#gap-engine').value;
+  $('#gap-csv').href = `/api/gap.csv?my=${encodeURIComponent(my)}&competitor=${encodeURIComponent(comp)}&engine=${engine}&` + regQ();
+  const tbody = $('#gap-table tbody');
+  const sum = $('#gap-summary');
+  if(my === comp){ sum.innerHTML=''; tbody.innerHTML='<tr><td colspan="7" class="empty">Выберите два разных домена 🙂</td></tr>'; return; }
+  sum.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  tbody.innerHTML = '<tr><td colspan="7" class="loading">Ищем упущения…</td></tr>';
+  try{
+    const d = await api(`/api/gap?my=${encodeURIComponent(my)}&competitor=${encodeURIComponent(comp)}&engine=${engine}&` + regQ());
+    const totClicks = d.rows.reduce((s,r)=>s + (r.est_clicks_day||0), 0);
+    sum.innerHTML = `
+      <div class="mini"><div class="l">Упущено фраз</div><div class="v">${fmtInt(d.missing_phrases)}</div><div class="s">${esc(comp)} в топ-50, вас нет в топ-100</div></div>
+      <div class="mini"><div class="l">Спрос по этим фразам</div><div class="v">${fmtInt(d.missing_wordstat)}</div><div class="s">показов/мес (Σ Wordstat)</div></div>
+      <div class="mini"><div class="l">Потенциал кликов</div><div class="v">${fmt1(totClicks)}<span style="font-size:13px;color:var(--muted)">/день</span></div><div class="s">если подняться в топ-10 по ним</div></div>`;
+    tbody.innerHTML = d.rows.map((r,i)=>`<tr><td class="num">${i+1}</td><td>${esc(r.phrase)}</td>
+      <td class="num">${fmtInt(r.wordstat_count)}</td><td class="num">${fmt1(r.cpc)}</td><td>${intentTag(r.intent)}</td>
+      <td class="num">${r.competitor_pos}</td><td class="num">${fmt1(r.est_clicks_day)}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="empty">У конкурента нет фраз вне вашей видимости — отличная работа! 🎉</td></tr>';
+  }catch(e){
+    sum.innerHTML=''; tbody.innerHTML = `<tr><td colspan="7" class="empty">Ошибка: ${esc(e.message)}</td></tr>`;
+  }
+}
+
+/* ============ Реклама конкурентов ============ */
+const ENGINE_LABEL = {yandex:'Яндекс.Директ', google:'Google Ads'};
+async function runAds(){
+  const domain = $('#ads-domain').value, engine = $('#ads-engine').value;
+  $('#ads-csv').href = `/api/ads.csv?domain=${encodeURIComponent(domain)}&engine=${engine}&` + regQ();
+  $('#ads-kpis').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  $('#ads-cards').innerHTML = '<div class="loading">Загрузка креативов…</div>';
+  $('#ads-table tbody').innerHTML = '<tr><td colspan="6" class="loading">Загрузка…</td></tr>';
+  try{
+    const d = await api(`/api/ads?domain=${encodeURIComponent(domain)}&engine=${engine}&` + regQ());
+    const s = d.summary;
+    $('#ads-kpis').innerHTML = `
+      <div class="card kpi"><div class="label"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>Закуплено ключей</div>
+        <div class="value">${fmtInt(s.keywords_bought)}</div><div class="sub">в видимом срезе ${esc(d.latest)}</div></div>
+      <div class="card kpi"><div class="label"><div class="ico c2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h3.4a1.6 1.6 0 010 3.2H9.5h4a1.6 1.6 0 010 3.2H9.5"/></svg></div>Бюджет в месяц</div>
+        <div class="value">${fmtMoney(s.monthly_budget)}</div><div class="sub">${fmtMoney(s.daily_budget)} в день · оценка</div></div>
+      <div class="card kpi"><div class="label"><div class="ico c3"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M21 7v6h-6"/></svg></div>Кликов в день</div>
+        <div class="value">${fmtInt(s.clicks_day)}</div><div class="sub">по всем закупаемым ключам</div></div>
+      <div class="card kpi"><div class="label"><div class="ico c4"><svg viewBox="0 0 24 24"><path d="M6 18L18 6M8 6h.01M16 18h.01"/></svg></div>Средний CPC</div>
+        <div class="value">${fmt1(s.avg_cpc)} ₽</div><div class="sub">Яндекс: ${d.by_engine.yandex||0} объявл. · Google: ${d.by_engine.google||0}</div></div>`;
+
+    const posLabel = p => p<=3 ? `Спецразмещение · ${p}` : `Премиум · ${p}`;
+    $('#ads-cards').innerHTML = d.rows.slice(0,12).map(r=>`
+      <div class="ad-card">
+        <div class="ad-url">${esc(r.display_url)}</div>
+        <div class="ad-title">${esc(r.ad_title)}</div>
+        <div class="ad-text">${esc(r.ad_text)}</div>
+        <div class="ad-meta">
+          <span class="pos-badge">${posLabel(r.ad_position)}</span>
+          <span>${ENGINE_LABEL[r.engine]||r.engine}</span>
+          <span>CPC <b>${fmt1(r.est_cpc)} ₽</b></span>
+          <span>~<b>${fmt1(r.est_clicks_day)}</b> кликов/день</span>
+          <span>Бюджет <b>${fmtMoney(r.est_daily_budget)}</b>/день</span>
+        </div>
+      </div>`).join('') || '<div class="empty">Закупленные объявления не найдены</div>';
+
+    $('#ads-table tbody').innerHTML = d.rows.map(r=>`<tr><td>${esc(r.phrase)}</td><td>${r.engine==='yandex'?'Я.Директ':'Google'}</td>
+      <td class="num">${fmtInt(r.wordstat_count)}</td><td class="num">${fmt1(r.est_cpc)}</td><td class="num">${fmt1(r.est_clicks_day)}</td><td class="num">${fmt1(r.est_daily_budget)}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="empty">Нет данных</td></tr>';
+  }catch(e){
+    $('#ads-cards').innerHTML = `<div class="empty">Ошибка: ${esc(e.message)}</div>`;
+  }
+}
+
+/* ============ Навигация по вкладкам ============ */
+const loaded = {overview:false, battle:false, gap:false, ads:false};
+async function switchTab(name){
+  $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab===name));
+  $$('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-'+name));
+  $('#page-title').textContent = TAB_TITLES[name][0];
+  $('#page-sub').textContent = TAB_TITLES[name][1];
+  window.scrollTo({top:0});
+  if(name==='battle' && !loaded.battle){ loaded.battle = true; await runBattle(); }
+  if(name==='gap' && !loaded.gap){ loaded.gap = true; await runGap(); }
+  if(name==='ads' && !loaded.ads){ loaded.ads = true; await runAds(); }
+}
+$$('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$('#battle-run').addEventListener('click', runBattle);
+$('#gap-run').addEventListener('click', runGap);
+$('#ads-run').addEventListener('click', runAds);
+
+/* ============ Переключение региона ============ */
+$('#region-select').addEventListener('change', async e => {
+  state.region = e.target.value;
+  loaded.battle = loaded.gap = loaded.ads = false;   // пересчитать ленивые вкладки на новом срезе
+  await initOverview();                               // обзор перерисовать сразу
+  const active = ($$('.nav-btn').find(b => b.classList.contains('active')) || {}).dataset?.tab || 'overview';
+  if(active === 'battle'){ loaded.battle = true; await runBattle(); }
+  else if(active === 'gap'){ loaded.gap = true; await runGap(); }
+  else if(active === 'ads'){ loaded.ads = true; await runAds(); }
+  else { runGap(); }                                  // подогреть CSV-ссылку под регион
+});
+
+/* ============ Старт ============ */
+(async function init(){
+  try{
+    domainsCache = await api('/api/domains?' + regQ());
+    fillDomainSelects();
+    await initOverview();
+    loaded.overview = true;
+    runGap(); // прогреваем ссылку CSV
+  }catch(e){
+    $('#movers-table').innerHTML = `<div class="empty">Не удалось загрузить данные: ${esc(e.message)}</div>`;
+  }
+})();
+</script>
+
+<a href="http://127.0.0.1:8000" style="position:fixed; bottom:20px; left:20px; z-index:9999; background:#ff8c00; color:white; padding:10px 20px; border-radius:30px; text-decoration:none; font-weight:bold; box-shadow:0 4px 10px rgba(0,0,0,0.5); font-family:sans-serif; font-size:14px;">
+    ⬅️ Вернуться к парсеру цен
+</a>
+
+</body>
+</html>

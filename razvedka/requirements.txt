@@ -1,0 +1,8 @@
+# Зависимости «Разведки». Всё остальное (HTTP-сервер, БД, планировщик) — стандартная библиотека.
+# Установка: python3 -m pip install -r requirements.txt
+requests>=2.31,<3
+beautifulsoup4>=4.12,<5
+lxml>=4.9
+
+# Тесты ядра (tests/) не требуют ничего сверх этого: используется unittest из stdlib.
+# JS smoke-тесты (test_ui.js, test_scan.js) запускаются через node + jsdom — см. package.json.
