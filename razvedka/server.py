@@ -309,55 +309,45 @@ class Handler(BaseHTTPRequestHandler):
             if path == "seo/gap":
                 my_dom = qs.get("my", [""])[0]
                 comp_dom = qs.get("comp", [""])[0]
-                my_dom = my_dom.replace('https://', '').replace('http://', '').replace('www.', '').strip('/')
-                comp_dom = comp_dom.replace('https://', '').replace('http://', '').replace('www.', '').strip('/')
-                
-                # Автоочистка доменов от https://, www. и слешей
-                my_dom = my_dom.replace('https://', '').replace('http://', '').replace('www.', '').strip('/')
-                comp_dom = comp_dom.replace('https://', '').replace('http://', '').replace('www.', '').strip('/')
+                my_dom = my_dom.replace('https://', '').replace('http://', '').replace('www.', '').strip('/').strip('.')
+                comp_dom = comp_dom.replace('https://', '').replace('http://', '').replace('www.', '').strip('/').strip('.')
                 if not my_dom or not comp_dom:
                     return self.error("Укажите оба домена")
                 
                 import sqlite3
-                seo_db_path = os.path.join(BASE_DIR, "data", "seo.db")
-                seo_conn = sqlite3.connect(seo_db_path)
+                seo_conn = sqlite3.connect(os.path.join(BASE_DIR, "data", "seo.db"))
                 seo_conn.row_factory = sqlite3.Row
                 seo_cursor = seo_conn.cursor()
                 
                 sql = """
-    SELECT DISTINCT k.phrase as keyword, s2.position as comp_position, k.id as volume
+    SELECT k.phrase as keyword, MIN(s2.position) as comp_position, MAX(k.wordstat_count) as volume
     FROM domain_keyword_stats s2
     JOIN keywords k ON s2.keyword_id = k.id
     JOIN domains d2 ON s2.domain_id = d2.id
     WHERE d2.domain LIKE ? 
+    AND s2.position <= 10
+    AND s2.snapshot_date = (SELECT MAX(snapshot_date) FROM domain_keyword_stats)
     AND NOT EXISTS (
         SELECT 1 FROM domain_keyword_stats s1
         JOIN domains d1 ON s1.domain_id = d1.id
         WHERE s1.keyword_id = s2.keyword_id
-        AND d1.domain LIKE ? 
+        AND d1.domain LIKE ?
+        AND s1.position <= 50
+        AND s1.snapshot_date = (SELECT MAX(snapshot_date) FROM domain_keyword_stats)
     )
-    ORDER BY k.id DESC LIMIT 50
+    GROUP BY k.phrase
+    ORDER BY volume DESC LIMIT 50
 """
                 
                 try:
-                    seo_cursor.execute("PRAGMA table_info(domain_keyword_stats)")
-                    dcols = [r[1] for r in seo_cursor.fetchall()]
-                    if 'type' in dcols:
-                        sql = sql.replace("WHERE d2.host LIKE ?", "WHERE d2.host LIKE ? AND s2.type = 'seo'")
-                        sql = sql.replace("AND d1.host LIKE ?", "AND d1.host LIKE ? AND s1.type = 'seo'")
-                    
                     seo_cursor.execute(sql, (f'%{comp_dom}%', f'%{my_dom}%'))
                     rows = seo_cursor.fetchall()
                 except Exception as e:
                     return self.error(f"Ошибка SQL: {e}")
-
-                seo_conn.close()
+                finally:
+                    seo_conn.close()
                 
-                return self.json({
-                    "my": my_dom,
-                    "comp": comp_dom,
-                    "data": [dict(r) for r in rows]
-                })
+                return self.json({"my": my_dom, "comp": comp_dom, "data": [dict(r) for r in rows]})
             # -----------------------------------
 
             return self.error("Неизвестный метод API: /" + path, 404)
