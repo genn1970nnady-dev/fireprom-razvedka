@@ -517,8 +517,10 @@ async function runGap() {
 </script>
 
 
-<div id="seo-panel" style="position:fixed; bottom:20px; right:20px; width:340px; background:#1e1e1e; color:white; padding:15px; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.5); z-index:9999; font-family:sans-serif; display:none;">
+<div id="seo-panel" style="position:fixed; padding-top:15px; bottom:20px; right:20px; width:340px; background:#1e1e1e; color:white; padding:15px; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.5); z-index:9999; font-family:sans-serif; display:none;">
     <h3 style="margin:0 0 10px 0; font-size:16px; color:#ff3333;">🎯 SEO Gap-Анализ</h3>
+    <span id="seo-close-btn" onclick="document.getElementById('seo-panel').style.display='none'; document.getElementById('seo-trigger').style.display='block';" style="position:absolute; top:10px; right:15px; cursor:pointer; color:#aaa; font-size:20px; font-weight:bold;">✕</span>
+    
     <label style="font-size:12px; color:#aaa;">Ваш домен:</label>
     <input type="text" id="seo-my" value="https://www.fire-prom.ru/" style="width:100%; padding:8px; margin-bottom:8px; border-radius:5px; border:none; box-sizing:border-box; color:black;">
     
