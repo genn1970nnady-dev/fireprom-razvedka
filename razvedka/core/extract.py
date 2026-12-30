@@ -292,7 +292,7 @@ def classify(name: str) -> int:
         return 1
     if re.search(r"ворота|калитк|огражден|решетк|решётк|металлоконструкц|навес|козырек|козырёк", n):
         return 3
-    if re.search(r"подъезд|парадн|тамбур|входная двер|дверь в подъезд|двер\w* в подъезд|мкд|жилой дом|квартир", n):
+    if re.search(r"подъезд|парадн|тамбур|двер\w* в подъезд|мкд|жилой дом", n):
         return 0
     if re.search(r"противопожарн|огнестойк|\bei\s?[369]0\b|дымов", n):
         return 4
@@ -309,7 +309,7 @@ def detect_size(name: str, extra: str = "") -> str:
         # приводим к формату 2100 × 900 (высота × ширина)
         if b >= 2000:
             a, b = b, a
-        if 1500 <= a <= 2600 and 500 <= b <= 2000:
+        if 400 <= a <= 2600 and 300 <= b <= 2000:
             return f"{a} × {b}"
     m2 = re.search(r"(\d{3,4})\s*(?:мм|см)?\s*(?:[хx×*])\s*(\d{3,4})", t)
     if m2:
@@ -320,7 +320,7 @@ def detect_size(name: str, extra: str = "") -> str:
             a, b = b, a
         if b >= 2000:
             a, b = b, a
-        if 1500 <= a <= 2600 and 500 <= b <= 2000:
+        if 400 <= a <= 2600 and 300 <= b <= 2000:
             return f"{a} × {b}"
     return ""
 
@@ -639,7 +639,7 @@ def extract_products(html: str, base_url: str, limit: int = 300) -> list:
     if not html or len(html) < 200:
         return []
     soup = BeautifulSoup(html, "lxml")
-    for bad in soup.select("script, style, noscript, header, footer, nav"):
+    for bad in soup.select('script:not([type="application/ld+json"]), style, noscript, header, footer, nav'):
         bad.decompose()
 
     batches = [

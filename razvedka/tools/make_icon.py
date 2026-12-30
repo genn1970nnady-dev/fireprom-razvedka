@@ -41,7 +41,11 @@ def main() -> None:
         print(f"mipmap-{name}/ic_launcher.png  {size}×{size}")
     os.makedirs(os.path.join(OUT, "drawable"), exist_ok=True)
     base.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "drawable", "logo.png"))
-    base.resize((512, 512), Image.LANCZOS).save("/home/user/razvedka/mobile/icon-preview.png")
+    from pathlib import Path as _P
+_HERE = _P(__file__).resolve().parent
+_OUT = _HERE.parent / "mobile" / "icon-preview.png"
+_OUT.parent.mkdir(parents=True, exist_ok=True)
+base.resize((512, 512), Image.LANCZOS).save(str(_OUT))
     print("icon-preview.png (512)")
 
 

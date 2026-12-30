@@ -211,6 +211,16 @@ class Handler(BaseHTTPRequestHandler):
                 conn.execute("DELETE FROM sources WHERE id=?", (sid,))
                 conn.commit()
                 return self.json({"ok": True})
+            if m and method == "PATCH":
+                sid = int(m.group(1))
+                data = self.body_json()
+                freq = (data.get("freq") or "").strip()
+                VALID_FREQS = {"Каждые 6 часов", "Каждый день", "Раз в неделю", "Вручную"}
+                if freq not in VALID_FREQS:
+                    return self.error("Некорректная частота обхода", 400)
+                conn.execute("UPDATE sources SET freq=? WHERE id=?", (freq, sid))
+                conn.commit()
+                return self.json({"ok": True, "id": sid, "freq": freq})
 
             if path == "sources":
                 payload = api.sources_payload(conn)
@@ -355,12 +365,21 @@ class Handler(BaseHTTPRequestHandler):
             conn.close()
 
 
+class _QuietHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    def handle_error(self, request, client_address):
+        import sys
+        et = sys.exc_info()[1]
+        if isinstance(et, (BrokenPipeError, ConnectionResetError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def main():
     port = int(os.environ.get("PORT") or (sys.argv[sys.argv.index("--port") + 1] if "--port" in sys.argv else 8000))
     db.init_db()
     mimetypes.add_type("application/javascript", ".js")
-    httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)
-    httpd.daemon_threads = True
+    httpd = _QuietHTTPServer(("0.0.0.0", port), Handler)
     print(f"Разведка ФАЙЕРПРОМ — http://0.0.0.0:{port}  (БД: {db.DB_PATH})", flush=True)
     if os.environ.get("RAZVEDKA_NO_SCHEDULER") not in ("1", "true", "yes"):
         scheduler.start()

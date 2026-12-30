@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Разведка — парсер конкурентов ФАЙЕРПРОМ · СЗФО</title>
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=0.5.2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' fill='%23D62B1F'/%3E%3Cpath d='M17 4.5l9.5 3.4v8.4c0 5.9-4.2 10.4-9.5 12.4-5.3-2-9.5-6.5-9.5-12.4V7.9L17 4.5z' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -54,9 +54,7 @@
       <button class="nv" data-view="products"><svg class="ic"><use href="#i-box"/></svg>Товары и аналоги<span class="cnt" id="navProdCount">—</span></button>
       <button class="nv" data-view="prices"><svg class="ic"><use href="#i-chart"/></svg>Ценовая матрица</button>
       <button class="nv" data-view="sources"><svg class="ic"><use href="#i-globe"/></svg>Источники<span class="cnt" id="navSrcCount">—</span></button>
-      <button class="nv" data-view="reports"><svg class="ic"><use href="#i-file"/></svg></a>
-    
-    >Отчёты</button>
+      <button class="nv" data-view="reports"><svg class="ic"><use href="#i-file"/></svg>Отчёты</button>
       <div class="side-label lbl" style="margin-top:20px">Настройки</div>
       <button class="nv" id="rulesBtn"><svg class="ic"><use href="#i-settings"/></svg>Правила парсинга</button>
       <button class="nv" data-view="products" data-tab="watch"><svg class="ic"><use href="#i-star"/></svg>Мои позиции<span class="cnt" id="navWatch">0</span></button>
@@ -205,7 +203,25 @@
           </div>
           <div class="head-actions">
             <button class="btn" id="copyAllBtn"><svg class="ic"><use href="#i-copy"/></svg>Скопировать все</button>
+            <button class="btn" data-discover-start data-goto-discover><svg class="ic"><use href="#i-search"/></svg>Найти новых</button>
             <button class="btn btn-red" data-add-source><svg class="ic"><use href="#i-plus"/></svg>Добавить источник</button>
+            <button class="btn" data-bulk-source><svg class="ic"><use href="#i-file"/></svg>Списком (CSV)</button>
+          </div>
+        </div>
+
+        <div class="panel mb" id="discPanel" style="display:none">
+          <div class="panel-h">
+            <div class="pt"><h2>Автопоиск конкурентов</h2><p id="discSub">Парсер сам проходит по seed-запросам, проверяет найденные сайты и добавляет тех, у кого есть цены</p></div>
+            <div class="head-actions">
+              <button class="btn btn-red" data-discover-start><svg class="ic"><use href="#i-search"/></svg>Найти конкурентов</button>
+              <button class="btn" data-discover-stop id="discStop" style="display:none">Остановить</button>
+            </div>
+          </div>
+          <div class="panel-b">
+            <div class="pbar" style="margin-bottom:10px"><i id="discBar"></i></div>
+            <div class="seed-count" id="discStat" style="margin-bottom:8px">Автопоиск ещё не запускался</div>
+            <div class="scan-log" id="discLog" style="max-height:112px"></div>
+            <div id="discList"></div>
           </div>
         </div>
 
@@ -319,7 +335,9 @@
           </div>
           <div class="head-actions">
             <button class="btn" data-open-scan><svg class="ic"><use href="#i-refresh"/></svg>Обойти все</button>
+            <button class="btn" data-discover-start data-goto-discover><svg class="ic"><use href="#i-search"/></svg>Найти новых</button>
             <button class="btn btn-red" data-add-source><svg class="ic"><use href="#i-plus"/></svg>Добавить источник</button>
+            <button class="btn" data-bulk-source><svg class="ic"><use href="#i-file"/></svg>Списком (CSV)</button>
           </div>
         </div>
         <form class="parse-bar" id="quickForm" novalidate>
@@ -338,7 +356,7 @@
           <button class="btn btn-sm" data-open-scan>Повторить</button>
         </div>
         <div class="src-grid" id="srcGrid"></div>
-        <div class="doc-foot"><span>Парсер v1.0 · server-side fetch + robots.txt</span><div class="ml"><span>Лимит: 12 источников</span><span>Задержка 1,5 с</span></div></div>
+        <div class="doc-foot"><span>Парсер v1.0 · server-side fetch + robots.txt</span><div class="ml"><span>Задержка 1,5 с · robots.txt соблюдается</span></div></div>
       </section>
 
       <!-- ================= ОТЧЁТЫ ================= -->
@@ -413,7 +431,12 @@
       <button class="x" data-close="addBack" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
     </div>
     <form class="m-body" id="addForm" novalidate>
-      <div class="frow"><label for="addUrl">URL каталога конкурента</label><input type="text" id="addUrl" placeholder="https://competitor.ru/catalog/podezdnye-dveri" autocomplete="off"><div class="err" id="addErr">Укажите корректный адрес страницы каталога</div></div>
+      <div class="frow"><label for="addUrl">URL каталога конкурента</label><input type="text" id="addUrl" placeholder="https://competitor.ru/catalog/podezdnye-dveri" autocomplete="off">
+        <div class="bf-tools">
+          <button class="btn btn-dark" type="button" id="addPaste"><svg class="ic"><use href="#i-copy"/></svg>Вставить из буфера</button>
+          <span class="bf-hint" id="addPasteHint">или вставьте ссылку вручную</span>
+        </div>
+        <div class="err" id="addErr">Укажите корректный адрес страницы каталога</div></div>
       <div class="fgrid">
         <div class="frow"><label for="addName">Название</label><input type="text" id="addName" placeholder="Например, СеверДверь" autocomplete="off"></div>
         <div class="frow"><label for="addCat">Основная категория</label><select id="addCat"></select></div>
@@ -427,6 +450,45 @@
       <div class="m-actions">
         <button class="btn" type="button" data-close="addBack">Отмена</button>
         <button class="btn btn-red" type="submit" id="addSubmit">Добавить источник</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-back" id="bulkBack">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="bulkTitle">
+    <div class="m-head">
+      <div><h3 id="bulkTitle">Загрузить список источников</h3><p>CSV, TSV ИЛИ СТРОКИ СО ССЫЛКАМИ</p></div>
+      <button class="x" data-close="bulkBack" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <form class="m-body" id="bulkForm" novalidate>
+      <div class="frow">
+        <label for="bulkText">Список: одна ссылка в строке или CSV</label>
+        <textarea id="bulkText" rows="7" spellcheck="false" placeholder="https://konkurent-1.ru/catalog/podezdnye-dveri&#10;https://konkurent-2.ru/podezdnye-dveri&#10;&#10;или CSV: url;name;region;freq&#10;https://k-3.ru/catalog;Третьи двери;СПб;Каждый день"></textarea>
+        <div class="bf-tools">
+          <button class="btn btn-dark" type="button" id="bulkPaste"><svg class="ic"><use href="#i-copy"/></svg>Вставить из буфера</button>
+          <button class="btn" type="button" id="bulkClear">Очистить</button>
+          <span class="bf-hint" id="bulkPasteHint">скопируйте список и нажмите — вставим одной кнопкой</span>
+        </div>
+        <div class="err" id="bulkErr">Вставьте список — в нём не нашлось ни одной ссылки</div>
+      </div>
+      <div class="frow bulk-file">
+        <label for="bulkFile">Или выбрать файл (.csv, .txt)</label>
+        <div class="bf-row">
+          <input type="file" id="bulkFile" accept=".csv,.tsv,.txt,text/csv,text/plain">
+          <button class="btn btn-sm" type="button" id="bulkTemplate">Скачать шаблон CSV</button>
+        </div>
+        <div class="bf-hint" id="bulkFileName">файл не выбран · кодировка UTF-8 · до 200 строк</div>
+      </div>
+      <div class="fgrid">
+        <div class="frow"><label for="bulkRegion">Регион (если не указан в строке)</label><select id="bulkRegion"></select></div>
+        <div class="frow"><label for="bulkFreq">Частота обхода</label><select id="bulkFreq"><option>Каждый день</option><option>Каждые 6 часов</option><option>Раз в неделю</option><option>Вручную</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="bulkScan">Обойти добавленные сразу после загрузки</label>
+      <div class="m-note" id="bulkPreview">Разбор покажет, сколько адресов добавится, а сколько отсеется как дубли или ошибки. Агрегаторы (Авито, Озон, Яндекс) отсеиваются автоматически.</div>
+      <div class="m-actions">
+        <button class="btn" type="button" id="bulkCheck">Проверить список</button>
+        <button class="btn btn-red" type="submit" id="bulkSubmit">Загрузить</button>
       </div>
     </form>
   </div>
@@ -467,56 +529,8 @@
 <div class="toast-wrap" id="toasts" aria-live="polite" aria-atomic="false"></div>
 <noscript><div style="position:fixed;inset:0;background:#F2F0EB;z-index:999;display:grid;place-items:center;padding:24px;text-align:center"><div><b style="font-size:18px">Для работы приложения включите JavaScript</b></div></div></noscript>
 
-<script src="app.js"></script>
-
-
-</div>
-
-
-
-<script>
-document.getElementById('seo-trigger').onclick = function() {
-    document.getElementById('seo-panel').style.display='block';
-    this.style.display='none';
-};
-
-async function runGap() {
-    let my = document.getElementById('seo-my').value;
-    let comp = document.getElementById('seo-comp').value;
-    const resDiv = document.getElementById('seo-results');
-    
-    // Очистка URL от протоколов и www
-    my = my.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
-    comp = comp.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
-    
-    resDiv.innerHTML = 'Ищем пересечения в базе...';
-    
-    try {
-        const res = await fetch(`/api/seo/gap?my=${my}&comp=${comp}`);
-        const data = await res.json();
-        
-        if (data.error) {
-            resDiv.innerHTML = `<span style="color:red">${data.error}</span>`;
-            return;
-        }
-        if (!data.data || data.data.length === 0) {
-            resDiv.innerHTML = 'Упущенных фраз не найдено.';
-            return;
-        }
-        
-        let out = `<b>Упущено фраз (${data.data.length}):</b><ul style="padding-left:15px; margin:5px 0;">`;
-        data.data.forEach(item => {
-            out += `<li style="margin-bottom:3px;"><b>${item.keyword}</b> <span style="color:#888;">(Частота: ${item.volume})</span></li>`;
-        });
-        out += '</ul>';
-        resDiv.innerHTML = out;
-    } catch(e) {
-        resDiv.innerHTML = `<span style="color:red">Ошибка сети</span>`;
-    }
-}
-</script>
-
-
+<script src="rz/rz-import.js"></script>
+<script src="app.js?v=0.5.2"></script>
 <div id="seo-panel" style="position:fixed; padding-top:15px; bottom:20px; right:20px; width:340px; background:#1e1e1e; color:white; padding:15px; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.5); z-index:9999; font-family:sans-serif; display:none;">
     <h3 style="margin:0 0 10px 0; font-size:16px; color:#ff3333;">🎯 SEO Gap-Анализ</h3>
     <span id="seo-close-btn" onclick="document.getElementById('seo-panel').style.display='none'; document.getElementById('seo-trigger').style.display='block';" style="position:absolute; top:10px; right:15px; cursor:pointer; color:#aaa; font-size:20px; font-weight:bold;">✕</span>
@@ -525,7 +539,7 @@ async function runGap() {
     <input type="text" id="seo-my" value="https://www.fire-prom.ru/" style="width:100%; padding:8px; margin-bottom:8px; border-radius:5px; border:none; box-sizing:border-box; color:black;">
     
     <label style="font-size:12px; color:#aaa;">Домен конкурента:</label>
-    <input type="text" id="seo-comp" value="kmd-doors.ru" style="width:100%; padding:8px; margin-bottom:8px; border-radius:5px; border:none; box-sizing:border-box; color:black;">
+    <input type="text" id="seo-comp" value="01tb.ru" style="width:100%; padding:8px; margin-bottom:8px; border-radius:5px; border:none; box-sizing:border-box; color:black;">
     
     <button onclick="runGap()" style="width:100%; padding:10px; background:#ff3333; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">Сравнить</button>
     <div id="seo-results" style="margin-top:10px; max-height:200px; overflow-y:auto; font-size:12px; line-height:1.4;"></div>
@@ -550,7 +564,7 @@ async function runGap() {
     resDiv.innerHTML = 'Ищем пересечения в базе...';
     
     try {
-        const res = await fetch(`/api/seo/gap?my=${my}&comp=${comp}`);
+        const res = await fetch(`/api/seo/gap?my=${encodeURIComponent(my)}&comp=${encodeURIComponent(comp)}`);
         const data = await res.json();
         
         if (data.error) {
@@ -564,7 +578,7 @@ async function runGap() {
         
         let out = `<b>Упущено фраз (${data.data.length}):</b><ul style="padding-left:15px; margin:5px 0;">`;
         data.data.forEach(item => {
-            out += `<li style="margin-bottom:3px;"><b>${item.keyword}</b> <span style="color:#888;">(Частота: ${item.volume})</span></li>`;
+            out += `<li style="margin-bottom:3px;"><b>${String(item.keyword).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</b> <span style="color:#888;">(Частота: ${item.volume})</span></li>`;
         });
         out += '</ul>';
         resDiv.innerHTML = out;
@@ -573,12 +587,5 @@ async function runGap() {
     }
 }
 </script>
-
-
-<a href="http://127.0.0.1:8001" target="_blank" style="position:fixed; bottom:80px; right:20px; z-index:9997; background:#007bff; color:white; padding:10px 20px; border-radius:30px; text-decoration:none; font-weight:bold; box-shadow:0 4px 10px rgba(0,0,0,0.5); font-family:sans-serif;">🔍 Открыть SEO-Анализ</a>
-
 </body>
 </html>
-
-    
-    
