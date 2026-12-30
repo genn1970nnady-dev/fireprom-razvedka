@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Разведка — парсер конкурентов ФАЙЕРПРОМ · СЗФО</title>
+<link rel="stylesheet" href="app.css?v=0.5.2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect width='34' height='34' fill='%23D62B1F'/%3E%3Cpath d='M17 4.5l9.5 3.4v8.4c0 5.9-4.2 10.4-9.5 12.4-5.3-2-9.5-6.5-9.5-12.4V7.9L17 4.5z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 21h16"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8V4z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></symbol>
+  <symbol id="i-arr" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arr-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-arr-dn" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4 1.7 1.7 0 0 0-1.6 1z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true">
+        <rect width="34" height="34" fill="#D62B1F"/>
+        <path d="M17 4.5l9.5 3.4v8.4c0 5.9-4.2 10.4-9.5 12.4-5.3-2-9.5-6.5-9.5-12.4V7.9L17 4.5z" fill="#fff"/>
+        <path d="M17 10.2c1.8 2.6-.7 3.7 0 5.4.8.9 2.5.1 2.5-1.7 1.8 1.7 1.9 3.5 1.9 4.5 0 2.9-2 4.8-4.4 4.8s-4.4-1.9-4.4-4.5c0-2.6 1.8-4.8 4.4-8.5z" fill="#D62B1F"/>
+      </svg>
+      <div class="brand-txt"><b>ФАЙЕРПРОМ</b><span>КОНКУРЕНТНАЯ РАЗВЕДКА · СЗФО</span></div>
+    </div>
+    <nav class="side-nav">
+      <div class="side-label lbl">Рабочее пространство</div>
+      <button class="nv on" data-view="overview"><svg class="ic"><use href="#i-grid"/></svg>Обзор рынка</button>
+      <button class="nv" data-view="search"><svg class="ic"><use href="#i-filter"/></svg>Поиск конкурентов</button>
+      <button class="nv" data-view="products"><svg class="ic"><use href="#i-box"/></svg>Товары и аналоги<span class="cnt" id="navProdCount">—</span></button>
+      <button class="nv" data-view="prices"><svg class="ic"><use href="#i-chart"/></svg>Ценовая матрица</button>
+      <button class="nv" data-view="sources"><svg class="ic"><use href="#i-globe"/></svg>Источники<span class="cnt" id="navSrcCount">—</span></button>
+      <button class="nv" data-view="reports"><svg class="ic"><use href="#i-file"/></svg>Отчёты</button>
+      <div class="side-label lbl" style="margin-top:20px">Настройки</div>
+      <button class="nv" id="rulesBtn"><svg class="ic"><use href="#i-settings"/></svg>Правила парсинга</button>
+      <button class="nv" data-view="products" data-tab="watch"><svg class="ic"><use href="#i-star"/></svg>Мои позиции<span class="cnt" id="navWatch">0</span></button>
+    </nav>
+    <div class="monitor">
+      <div class="row"><span class="pulse"></span><b id="monTitle">Мониторинг активен</b></div>
+      <p id="monitorP">Фокус: подъездные двери для МКД · СЗФО. Задержка 1,5 с, robots.txt соблюдается.</p>
+      <div class="bar"><i id="monBar"></i></div>
+      <div class="meta"><span id="monLast">СИНХР. —</span><span id="monPlan">0 / 6</span></div>
+    </div>
+    <div class="side-foot">
+      <div class="user">
+        <div class="avatar">АК</div>
+        <div class="u-t"><b>Алексей Ковалёв</b><span>Отдел продаж</span></div>
+        <svg class="ic"><use href="#i-settings"/></svg>
+      </div>
+    </div>
+  </aside>
+  <div class="backdrop" id="sideBack" style="z-index:110"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="burger" id="burger" aria-label="Меню"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <div class="crumb"><span>Разведка</span><span class="sep">/</span><b id="crumbNow">Обзор рынка</b></div>
+      <span class="demo-badge live" id="dataMode">live · сервер</span>
+      <div class="top-right">
+        <div class="sync"><span class="pulse"></span>Данные: <b id="syncTime">—</b></div>
+        <button class="icon-btn" id="bellBtn" aria-label="Сигналы"><svg class="ic"><use href="#i-bell"/></svg><span class="badge" id="bellCount">0</span></button>
+        <button class="btn btn-red" data-open-scan><svg class="ic"><use href="#i-play"/></svg><span class="hide-sm">Запустить парсинг</span></button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ================= ОБЗОР ================= -->
+      <section class="view on" id="view-overview">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">
+              <span class="lbl">FIRE-PROM · СПб · Производство с 2016</span>
+              <span class="focus">Фокус: подъездные двери для МКД · СЗФО</span>
+              <span class="flag" id="ovFlag">READY</span>
+            </div>
+            <h1>Рынок под наблюдением</h1>
+            <p class="sub">Подъездные и тамбурные двери для УК, ТСЖ, ЖКС, ЖСК, ЖК и МКД. Второстепенно — технические двери, люки, металлоконструкции. <span id="subSrc">0</span> источников, <span id="subPos">0</span> позиций.</p>
+          </div>
+          <div class="head-actions">
+            <span class="range"><svg class="ic"><use href="#i-clock"/></svg><span id="rangeLabel">—</span></span>
+            <button class="btn" data-export><svg class="ic"><use href="#i-download"/></svg>CSV</button>
+            <button class="btn btn-dark" data-add-source><svg class="ic"><use href="#i-plus"/></svg>Источник</button>
+          </div>
+        </div>
+
+        <div class="tape">
+          <span class="tape-lbl"><span class="pulse"></span>Лента изменений</span>
+          <div class="tape-scroll" id="tapeScroll"><span class="tape-item"><span class="t-comp">—</span><span>данных пока нет — запустите парсинг</span></span></div>
+          <span class="tape-time" id="tapeTime">MSK —</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi dark">
+            <div class="top"><div class="k-lbl">Индекс цен ФАЙЕРПРОМ</div><span class="kpi-flag">Рынок = 100</span></div>
+            <div class="num" id="kIndex">—<small>пунктов</small></div>
+            <div class="bot"><span class="delta"><svg class="ic"><use href="#i-arr-dn"/></svg><span id="kIndexTrend">нет данных</span></span><svg class="spark" id="spIndex" viewBox="0 0 78 24" preserveAspectRatio="none"></svg></div>
+          </div>
+          <div class="kpi">
+            <div class="top"><div class="k-lbl">Позиции в базе</div><span class="chip dark">парсинг</span></div>
+            <div class="num" id="kPositions">—</div>
+            <div class="bot"><span class="delta up"><svg class="ic"><use href="#i-arr-up"/></svg><span id="kPositionsDelta">—</span></span><span class="note">сопоставленных с номенклатурой</span></div>
+          </div>
+          <div class="kpi">
+            <div class="top"><div class="k-lbl">Ниже нашей цены</div><span class="chip bad">риск</span></div>
+            <div class="num" id="kRisk">—<small>из —</small></div>
+            <div class="bot"><span class="delta down"><svg class="ic"><use href="#i-arr-dn"/></svg><span id="kRiskDelta">—</span></span><span class="note">позиций дешевле аналога</span></div>
+          </div>
+          <div class="kpi">
+            <div class="top"><div class="k-lbl">B2B-маркеры</div><svg class="spark" id="spChanges" viewBox="0 0 78 24" preserveAspectRatio="none"></svg></div>
+            <div class="num" id="kB2B">—</div>
+            <div class="bot"><span class="delta up"><svg class="ic"><use href="#i-arr-up"/></svg><span>позиций с тегами</span></span><span class="note">МКД · УК · ТСЖ · опт</span></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-h">
+              <div class="pt"><h2>Ценовое позиционирование</h2><p>Среднее отклонение сопоставимых позиций от цены ФАЙЕРПРОМ</p></div>
+              <div class="ha"><span class="chip flat" id="posCount">0 конк.</span></div>
+            </div>
+            <div class="posrows" id="posRows"></div>
+            <div class="posvals"><span></span><div class="ax"><span>−15%</span><span>0</span><span>+15%</span></div><span></span></div>
+            <div class="posfoot"><span>◀ Дешевле нас</span><span>Дороже нас ▶</span></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h">
+              <div class="pt"><h2>Сигналы конкурентов</h2><p>Изменения, требующие реакции</p></div>
+              <div class="ha"><button class="link-btn" data-goto="products">Все<svg class="ic"><use href="#i-arr"/></svg></button></div>
+            </div>
+            <div id="sigList"></div>
+          </div>
+        </div>
+
+        <div class="panel mb">
+          <div class="panel-h">
+            <div class="pt"><h2>Источники мониторинга</h2><p>Активность парсеров, B2B-сегмент и расхождение цен по конкурентам</p></div>
+            <div class="ha"><button class="link-btn" data-goto="sources">Управление<svg class="ic"><use href="#i-arr"/></svg></button></div>
+          </div>
+          <div class="tw">
+            <table>
+              <thead><tr>
+                <th>Конкурент</th><th class="hide-sm">Сегмент</th><th class="num">Позиций</th><th class="num hide-sm">Средняя, ₽</th><th class="num">Δ к нам</th><th class="num hide-sm">Обход</th><th style="width:34px"></th>
+              </tr></thead>
+              <tbody id="compBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-eq">
+          <div class="panel">
+            <div class="panel-h">
+              <div class="pt"><h2>Расхождения цен</h2><p>Позиции с максимальной разницей к аналогу ФАЙЕРПРОМ</p></div>
+              <div class="ha">
+                <div class="seg" id="diffSeg"><button class="on" data-diff="below">Ниже нас</button><button data-diff="above">Выше нас</button></div>
+              </div>
+            </div>
+            <div id="diffList"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><div class="pt"><h2>Индекс по категориям</h2><p>Отклонение средней цены рынка от нашей, %</p></div></div>
+            <div class="cat-list" id="catList"></div>
+          </div>
+        </div>
+
+        <div class="doc-foot">
+          <span>FIRE-PROM · разведка v1.0 · server-side parsing</span><span>·</span><span>robots.txt применяется</span>
+          <div class="ml"><span id="footCount">0 SKU</span><span id="footUpd">обновлено —</span></div>
+        </div>
+      </section>
+
+      <!-- ================= ПОИСК ================= -->
+      <section class="view" id="view-search">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="lbl">Поиск · seed-запросы</span><span class="focus">СЗФО · подъездные двери для МКД</span></div>
+            <h1>Поиск конкурентов</h1>
+            <p class="sub">Готовые поисковые запросы для нахождения сайтов конкурентов. Откройте запрос в Яндексе или Google, найдите домен и добавьте его в «Источники» — парсер соберёт цены автоматически.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="copyAllBtn"><svg class="ic"><use href="#i-copy"/></svg>Скопировать все</button>
+            <button class="btn" data-discover-start data-goto-discover><svg class="ic"><use href="#i-search"/></svg>Найти новых</button>
+            <button class="btn btn-red" data-add-source><svg class="ic"><use href="#i-plus"/></svg>Добавить источник</button>
+            <button class="btn" data-bulk-source><svg class="ic"><use href="#i-file"/></svg>Списком (CSV)</button>
+          </div>
+        </div>
+
+        <div class="panel mb" id="discPanel" style="display:none">
+          <div class="panel-h">
+            <div class="pt"><h2>Автопоиск конкурентов</h2><p id="discSub">Парсер сам проходит по seed-запросам, проверяет найденные сайты и добавляет тех, у кого есть цены</p></div>
+            <div class="head-actions">
+              <button class="btn btn-red" data-discover-start><svg class="ic"><use href="#i-search"/></svg>Найти конкурентов</button>
+              <button class="btn" data-discover-stop id="discStop" style="display:none">Остановить</button>
+            </div>
+          </div>
+          <div class="panel-b">
+            <div class="pbar" style="margin-bottom:10px"><i id="discBar"></i></div>
+            <div class="seed-count" id="discStat" style="margin-bottom:8px">Автопоиск ещё не запускался</div>
+            <div class="scan-log" id="discLog" style="max-height:112px"></div>
+            <div id="discList"></div>
+          </div>
+        </div>
+
+        <div class="panel mb">
+          <div class="seed-toolbar">
+            <div class="seg" id="waveSeg">
+              <button class="on" data-wave="all">Все волны</button>
+              <button data-wave="1">Волна 1 · B2B</button>
+              <button data-wave="2">Волна 2 · Конструктив</button>
+              <button data-wave="3">Волна 3 · Тендеры</button>
+              <button data-wave="4">Волна 4 · Производство</button>
+            </div>
+            <select class="sel" id="regionSel"><option value="all">Все регионы СЗФО</option></select>
+            <span class="seed-count" id="seedCount">—</span>
+          </div>
+          <div id="seedBody"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h"><div class="pt"><h2>Как это работает</h2><p>Короткая инструкция</p></div></div>
+          <div class="panel-b" style="font-size:12px;line-height:1.7;color:var(--ink-2)">
+            <ol style="margin:0;padding-left:22px">
+              <li><b>Откройте запрос</b> в Яндексе или Google (кнопки справа от каждой строки).</li>
+              <li><b>Просмотрите 3–5 страниц выдачи.</b> Нас интересуют производители и дилеры, работающие с УК / ТСЖ / ЖКС.</li>
+              <li><b>Скопируйте ссылку на каталог</b> подъездных дверей и добавьте её через «Источник».</li>
+              <li><b>Сервер</b> проверит robots.txt, загрузит страницу, извлечёт позиции и B2B-маркеры (УК, ТСЖ, МКД, оптом, тендер), сопоставит их с номенклатурой ФАЙЕРПРОМ.</li>
+            </ol>
+            <div class="b2b-hint">
+              <b>Совет:</b> комбинируйте запросы. <code>подъездные двери для УК СПб</code> даёт более точный список, чем просто <code>подъездные двери</code>. Ищите в выдаче упоминания <code>оптом</code>, <code>тендер</code>, <code>44-ФЗ</code> — это верный признак B2B-поставщика, а не частника.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ТОВАРЫ ================= -->
+      <section class="view" id="view-products">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="lbl">Номенклатура · сопоставление</span><span class="focus">Приоритет: подъездные двери для МКД</span></div>
+            <h1>Товары и аналоги</h1>
+            <p class="sub">Карточки конкурентов, приведённые к артикулам ФАЙЕРПРОМ. «Типовой аналог» — сопоставление по категории и конструктиву, когда название конкурента слишком общее.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" data-export><svg class="ic"><use href="#i-download"/></svg>Экспорт CSV</button>
+            <button class="btn btn-red" data-open-scan><svg class="ic"><use href="#i-refresh"/></svg>Обновить цены</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <div class="search"><svg class="ic"><use href="#i-search"/></svg><input type="text" id="pSearch" placeholder="Поиск: подъездная, тамбурная, домофон, УК, ТСЖ..."></div>
+            <select class="sel" id="pCat"><option value="all">Все категории</option></select>
+            <select class="sel" id="pComp"><option value="all">Все конкуренты</option></select>
+            <select class="sel" id="pSort">
+              <option value="delta-asc">Сначала дешевле нас</option>
+              <option value="delta-desc">Сначала дороже нас</option>
+              <option value="price-desc">Цена: по убыванию</option>
+              <option value="price-asc">Цена: по возрастанию</option>
+              <option value="updated">Свежие обновления</option>
+            </select>
+            <button class="btn btn-sm" id="watchToggle"><svg class="ic"><use href="#i-star"/></svg>Только избранное</button>
+          </div>
+          <div class="tw">
+            <table>
+              <thead><tr>
+                <th>Позиция конкурента</th><th>Конкурент</th><th class="hide-sm">Сегмент</th><th class="num">Цена</th><th class="num">Аналог ФП</th><th class="num">Δ</th><th class="num hide-sm">Обновлено</th>
+              </tr></thead>
+              <tbody id="prodBody"></tbody>
+            </table>
+          </div>
+          <div class="tfoot"><span id="prodCount">0 позиций</span><div class="ml"><span>Клик по строке — карточка сравнения и история цены</span></div></div>
+        </div>
+        <div class="doc-foot"><span>Сопоставление: наименование + типоразмер + категория</span><div class="ml"><span id="matchRate">—</span></div></div>
+      </section>
+
+      <!-- ================= МАТРИЦА ================= -->
+      <section class="view" id="view-prices">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="lbl">Аналитика · ценовая матрица</span></div>
+            <h1>Ценовая матрица</h1>
+            <p class="sub">Средние цены по категориям, приведённые к базовой комплектации. Красное — конкурент дешевле, зелёное — дороже нас.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" data-export><svg class="ic"><use href="#i-download"/></svg>Выгрузить</button>
+            <button class="btn btn-red" data-open-scan><svg class="ic"><use href="#i-refresh"/></svg>Актуализировать</button>
+          </div>
+        </div>
+        <div class="panel mb">
+          <div class="panel-h">
+            <div class="pt"><h2>Цены рынка по категориям, ₽</h2><p>Среднее по сопоставленным позициям · без НДС · самовывоз СПб</p></div>
+            <div class="ha"><div class="legend"><span><i style="background:#E5F1EA;border:1px solid #C9E3D7"></i>дороже нас</span><span><i style="background:#FBE7E4;border:1px solid #F0CBC6"></i>дешевле нас</span></div></div>
+          </div>
+          <div class="tw"><table class="matrix" id="matrixTable"></table></div>
+          <div class="tfoot"><span>ФАЙЕРПРОМ = 100%</span><span class="lbl" style="font-size:8px;margin-left:auto;margin-right:2px">Δ к нам:</span>
+            <div class="legend-bar"><span style="background:#FBE7E4;color:#8E2116">−5% и ниже</span><span style="background:#FCF1EF;color:#9C3A30">−5…−1,5%</span><span style="background:#FFF;color:#71766F">−1,5…+1,5%</span><span style="background:#EFF6F1;color:#1B6A4B">+1,5…+5%</span><span style="background:#E5F1EA;color:#125C41">+5% и выше</span></div>
+          </div>
+        </div>
+        <div class="grid-eq">
+          <div class="panel"><div class="panel-h"><div class="pt"><h2>Индекс категорий</h2><p>Средняя цена рынка относительно ФАЙЕРПРОМ</p></div></div><div class="cat-list" id="catListFull"></div></div>
+          <div class="panel"><div class="panel-h"><div class="pt"><h2>Самые агрессивные цены</h2><p>Топ позиций, где конкурент демпингует против аналога</p></div></div><div id="aggrList"></div></div>
+        </div>
+      </section>
+
+      <!-- ================= ИСТОЧНИКИ ================= -->
+      <section class="view" id="view-sources">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="lbl">Парсер · конфигурация</span><span class="focus">СЗФО</span></div>
+            <h1>Источники парсинга</h1>
+            <p class="sub">Страницы каталогов конкурентов, частота обходов, robots.txt. Парсер сам определяет B2B-маркеры (УК, ТСЖ, МКД, оптом, тендер) и регион по текстам страниц.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" data-open-scan><svg class="ic"><use href="#i-refresh"/></svg>Обойти все</button>
+            <button class="btn" data-discover-start data-goto-discover><svg class="ic"><use href="#i-search"/></svg>Найти новых</button>
+            <button class="btn btn-red" data-add-source><svg class="ic"><use href="#i-plus"/></svg>Добавить источник</button>
+            <button class="btn" data-bulk-source><svg class="ic"><use href="#i-file"/></svg>Списком (CSV)</button>
+          </div>
+        </div>
+        <form class="parse-bar" id="quickForm" novalidate>
+          <span class="pb-ico"><svg class="ic"><use href="#i-globe"/></svg></span>
+          <div class="pb-field"><label for="quickUrl">URL каталога конкурента</label><input type="text" id="quickUrl" placeholder="https://competitor.ru/catalog/podezdnye-dveri" autocomplete="off"></div>
+          <button class="btn btn-red" type="submit" id="quickBtn"><svg class="ic"><use href="#i-search"/></svg>Разобрать каталог</button>
+        </form>
+        <div class="scan-strip">
+          <svg class="ic"><use href="#i-play"/></svg>
+          <b>Последний запуск</b>
+          <p id="lastRun">— ещё не запускался</p>
+          <label class="switch" title="Автоматический обход по расписанию источников">
+            <input type="checkbox" id="schedSwitch" aria-label="Автообход"><i></i>
+          </label>
+          <span class="lbl" id="schedNext" style="white-space:nowrap">автообход</span>
+          <button class="btn btn-sm" data-open-scan>Повторить</button>
+        </div>
+        <div class="src-grid" id="srcGrid"></div>
+        <div class="doc-foot"><span>Парсер v1.0 · server-side fetch + robots.txt</span><div class="ml"><span>Лимит: 12 источников</span><span>Задержка 1,5 с</span></div></div>
+      </section>
+
+      <!-- ================= ОТЧЁТЫ ================= -->
+      <section class="view" id="view-reports">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow"><span class="lbl">Выгрузки · коммерческий отдел</span></div>
+            <h1>Отчёты</h1>
+            <p class="sub">Сформируйте срез рынка для планёрки, ценового комитета или тендерного отдела.</p>
+          </div>
+          <div class="head-actions"><button class="btn" data-export><svg class="ic"><use href="#i-download"/></svg>Экспорт базы</button></div>
+        </div>
+        <div class="grid-eq">
+          <div class="panel">
+            <div class="panel-h"><div class="pt"><h2>Новый отчёт</h2><p>Выберите состав и период выгрузки</p></div></div>
+            <form class="rep-form" id="repForm">
+              <div class="lbl">Состав отчёта</div>
+              <div class="rep-types">
+                <label class="rep-type"><input type="radio" name="reptype" value="prices" checked><div><b>Ценовой срез рынка</b><span>Позиции конкурентов, аналоги, дельты и индекс по категориям</span></div></label>
+                <label class="rep-type"><input type="radio" name="reptype" value="b2b"><div><b>B2B-конкуренты (УК / ТСЖ / МКД)</b><span>Конкуренты с явным B2B-маркером и региональной привязкой</span></div></label>
+                <label class="rep-type"><input type="radio" name="reptype" value="dumping"><div><b>Демпинг и угрозы</b><span>Позиции, где конкурент установил цену ниже нашей</span></div></label>
+              </div>
+              <div class="rep-row">
+                <div class="frow" style="margin:0"><label>Период</label><select id="repPeriod"><option>Последние 7 дней</option><option>Текущий месяц</option><option>Квартал</option></select></div>
+                <div class="frow" style="margin:0"><label>Формат</label><select id="repFormat"><option>HTML</option><option>CSV</option></select></div>
+              </div>
+              <button class="btn btn-red btn-block" type="submit" style="height:34px"><svg class="ic"><use href="#i-file"/></svg>Сформировать отчёт</button>
+              <div class="m-note" style="margin:12px 0 0">Отчёт строится по активным источникам. Позиции без сопоставленного аналога исключаются из дельт. Данные предназначены для внутреннего конкурентного анализа.</div>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><div class="pt"><h2>История отчётов</h2><p id="repCount">0 файлов в архиве</p></div></div>
+            <div class="rep-hist" id="repList"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><div class="pt"><h2>Что попадает в отчёт</h2><p>Логика выборок</p></div></div>
+          <div class="tw">
+            <table>
+              <thead><tr><th>Тип</th><th class="hide-sm">Выборка</th><th>Сортировка</th></tr></thead>
+              <tbody>
+                <tr><td><div class="cell-name"><b>Ценовой срез</b><span>все позиции с аналогом</span></div></td><td class="soft hide-sm">только сопоставленные позиции</td><td class="soft">категория → конкурент → цена</td></tr>
+                <tr><td><div class="cell-name"><b>B2B-конкуренты</b><span>УК / ТСЖ / МКД / опт</span></div></td><td class="soft hide-sm">позиции с B2B-маркерами</td><td class="soft">конкурент → цена</td></tr>
+                <tr><td><div class="cell-name"><b>Демпинг</b><span>цена ниже нашей</span></div></td><td class="soft hide-sm">Δ &lt; 0</td><td class="soft">самые глубокие скидки сверху</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="drawerBack"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dw-head">
+    <div style="min-width:0"><span class="lbl" id="dwComp">Конкурент</span><h3 id="dwTitle">Позиция</h3></div>
+    <button class="icon-btn x" id="dwClose" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dw-body" id="dwBody"></div>
+  <div class="dw-foot">
+    <a class="btn" id="dwLink" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#i-ext"/></svg>На сайт</a>
+    <button class="btn btn-red" id="dwWatch"><svg class="ic"><use href="#i-star"/></svg>В работу</button>
+  </div>
+</aside>
+
+<div class="modal-back" id="addBack">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <div class="m-head">
+      <div><h3 id="addTitle">Новый источник</h3><p>ПАРСЕР / КОНФИГУРАЦИЯ ОБХОДА</p></div>
+      <button class="x" data-close="addBack" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <form class="m-body" id="addForm" novalidate>
+      <div class="frow"><label for="addUrl">URL каталога конкурента</label><input type="text" id="addUrl" placeholder="https://competitor.ru/catalog/podezdnye-dveri" autocomplete="off">
+        <div class="bf-tools">
+          <button class="btn btn-dark" type="button" id="addPaste"><svg class="ic"><use href="#i-copy"/></svg>Вставить из буфера</button>
+          <span class="bf-hint" id="addPasteHint">или вставьте ссылку вручную</span>
+        </div>
+        <div class="err" id="addErr">Укажите корректный адрес страницы каталога</div></div>
+      <div class="fgrid">
+        <div class="frow"><label for="addName">Название</label><input type="text" id="addName" placeholder="Например, СеверДверь" autocomplete="off"></div>
+        <div class="frow"><label for="addCat">Основная категория</label><select id="addCat"></select></div>
+      </div>
+      <div class="fgrid">
+        <div class="frow"><label for="addRegion">Регион СЗФО</label><select id="addRegion"></select></div>
+        <div class="frow"><label for="addFreq">Частота обхода</label><select id="addFreq"><option>Каждый день</option><option>Каждые 6 часов</option><option>Раз в неделю</option><option>Вручную</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="addScan" checked>Запустить парсинг сразу после добавления</label>
+      <div class="m-note">Сервер проверит robots.txt, загрузит страницу каталога и извлечёт позиции: наименование, цену, типоразмер, артикул. Затем сопоставит их с номенклатурой ФАЙЕРПРОМ и запишет историю цен.</div>
+      <div class="m-actions">
+        <button class="btn" type="button" data-close="addBack">Отмена</button>
+        <button class="btn btn-red" type="submit" id="addSubmit">Добавить источник</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-back" id="bulkBack">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="bulkTitle">
+    <div class="m-head">
+      <div><h3 id="bulkTitle">Загрузить список источников</h3><p>CSV, TSV ИЛИ СТРОКИ СО ССЫЛКАМИ</p></div>
+      <button class="x" data-close="bulkBack" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <form class="m-body" id="bulkForm" novalidate>
+      <div class="frow">
+        <label for="bulkText">Список: одна ссылка в строке или CSV</label>
+        <textarea id="bulkText" rows="7" spellcheck="false" placeholder="https://konkurent-1.ru/catalog/podezdnye-dveri&#10;https://konkurent-2.ru/podezdnye-dveri&#10;&#10;или CSV: url;name;region;freq&#10;https://k-3.ru/catalog;Третьи двери;СПб;Каждый день"></textarea>
+        <div class="bf-tools">
+          <button class="btn btn-dark" type="button" id="bulkPaste"><svg class="ic"><use href="#i-copy"/></svg>Вставить из буфера</button>
+          <button class="btn" type="button" id="bulkClear">Очистить</button>
+          <span class="bf-hint" id="bulkPasteHint">скопируйте список и нажмите — вставим одной кнопкой</span>
+        </div>
+        <div class="err" id="bulkErr">Вставьте список — в нём не нашлось ни одной ссылки</div>
+      </div>
+      <div class="frow bulk-file">
+        <label for="bulkFile">Или выбрать файл (.csv, .txt)</label>
+        <div class="bf-row">
+          <input type="file" id="bulkFile" accept=".csv,.tsv,.txt,text/csv,text/plain">
+          <button class="btn btn-sm" type="button" id="bulkTemplate">Скачать шаблон CSV</button>
+        </div>
+        <div class="bf-hint" id="bulkFileName">файл не выбран · кодировка UTF-8 · до 200 строк</div>
+      </div>
+      <div class="fgrid">
+        <div class="frow"><label for="bulkRegion">Регион (если не указан в строке)</label><select id="bulkRegion"></select></div>
+        <div class="frow"><label for="bulkFreq">Частота обхода</label><select id="bulkFreq"><option>Каждый день</option><option>Каждые 6 часов</option><option>Раз в неделю</option><option>Вручную</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="bulkScan">Обойти добавленные сразу после загрузки</label>
+      <div class="m-note" id="bulkPreview">Разбор покажет, сколько адресов добавится, а сколько отсеется как дубли или ошибки. Агрегаторы (Авито, Озон, Яндекс) отсеиваются автоматически.</div>
+      <div class="m-actions">
+        <button class="btn" type="button" id="bulkCheck">Проверить список</button>
+        <button class="btn btn-red" type="submit" id="bulkSubmit">Загрузить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-back" id="scanBack">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+    <div class="m-head">
+      <div><h3 id="scanTitle">Парсинг конкурентов</h3><p>СЕРВЕРНЫЙ ОБХОД / ROBOTS.TXT</p></div>
+      <button class="x" id="scanClose" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="scan-body">
+      <div class="scan-status"><b id="scanPct">0%</b><span id="scanLabel">Подготовка</span><span class="done-tag" id="scanDone"></span></div>
+      <div class="pbar"><i id="scanBar"></i></div>
+      <div class="scan-steps" id="scanSteps"></div>
+      <div class="scan-log" id="scanLog"></div>
+      <div class="m-actions" style="padding-top:12px"><button class="btn" id="scanHide">Свернуть</button><button class="btn btn-red" id="scanStop">Остановить</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="parseBack">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="parseTitle">
+    <div class="m-head">
+      <div><h3 id="parseTitle">Разбор каталога</h3><p id="parseSub">ПРЕДПРОСМОТР · БЕЗ СОХРАНЕНИЯ</p></div>
+      <button class="x" data-close="parseBack" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="scan-body parse-preview">
+      <div id="parseBody" style="max-height:52vh;overflow:auto"><div class="chart-empty">Загрузка страницы…</div></div>
+      <div class="m-actions" style="padding-top:12px">
+        <button class="btn" type="button" data-close="parseBack">Закрыть</button>
+        <button class="btn btn-red" type="button" id="parseSave"><svg class="ic"><use href="#i-plus"/></svg>Добавить как источник</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<noscript><div style="position:fixed;inset:0;background:#F2F0EB;z-index:999;display:grid;place-items:center;padding:24px;text-align:center"><div><b style="font-size:18px">Для работы приложения включите JavaScript</b></div></div></noscript>
+
+<script src="rz/rz-import.js"></script>
+<script src="app.js?v=0.5.2"></script>
+<div id="seo-panel" style="position:fixed; padding-top:15px; bottom:20px; right:20px; width:340px; background:#1e1e1e; color:white; padding:15px; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.5); z-index:9999; font-family:sans-serif; display:none;">
+    <h3 style="margin:0 0 10px 0; font-size:16px; color:#ff3333;">🎯 SEO Gap-Анализ</h3>
+    <span id="seo-close-btn" onclick="document.getElementById('seo-panel').style.display='none'; document.getElementById('seo-trigger').style.display='block';" style="position:absolute; top:10px; right:15px; cursor:pointer; color:#aaa; font-size:20px; font-weight:bold;">✕</span>
+    
+    <label style="font-size:12px; color:#aaa;">Ваш домен:</label>
+    <input type="text" id="seo-my" value="https://www.fire-prom.ru/" style="width:100%; padding:8px; margin-bottom:8px; border-radius:5px; border:none; box-sizing:border-box; color:black;">
+    
+    <label style="font-size:12px; color:#aaa;">Домен конкурента:</label>
+    <input type="text" id="seo-comp" value="kmd-doors.ru" style="width:100%; padding:8px; margin-bottom:8px; border-radius:5px; border:none; box-sizing:border-box; color:black;">
+    
+    <button onclick="runGap()" style="width:100%; padding:10px; background:#ff3333; color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">Сравнить</button>
+    <div id="seo-results" style="margin-top:10px; max-height:200px; overflow-y:auto; font-size:12px; line-height:1.4;"></div>
+</div>
+
+<button id="seo-trigger" style="position:fixed; bottom:20px; right:20px; z-index:9998; background:#ff3333; color:white; padding:12px 20px; border-radius:30px; border:none; font-weight:bold; box-shadow:0 4px 10px rgba(0,0,0,0.5);">🎯 SEO Gap-Анализ</button>
+
+<script>
+document.getElementById('seo-trigger').onclick = function() {
+    document.getElementById('seo-panel').style.display='block';
+    this.style.display='none';
+};
+
+async function runGap() {
+    let my = document.getElementById('seo-my').value;
+    let comp = document.getElementById('seo-comp').value;
+    const resDiv = document.getElementById('seo-results');
+    
+    my = my.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+    comp = comp.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+    
+    resDiv.innerHTML = 'Ищем пересечения в базе...';
+    
+    try {
+        const res = await fetch(`/api/seo/gap?my=${my}&comp=${comp}`);
+        const data = await res.json();
+        
+        if (data.error) {
+            resDiv.innerHTML = `<span style="color:red">${data.error}</span>`;
+            return;
+        }
+        if (!data.data || data.data.length === 0) {
+            resDiv.innerHTML = 'Упущенных фраз не найдено.';
+            return;
+        }
+        
+        let out = `<b>Упущено фраз (${data.data.length}):</b><ul style="padding-left:15px; margin:5px 0;">`;
+        data.data.forEach(item => {
+            out += `<li style="margin-bottom:3px;"><b>${item.keyword}</b> <span style="color:#888;">(Частота: ${item.volume})</span></li>`;
+        });
+        out += '</ul>';
+        resDiv.innerHTML = out;
+    } catch(e) {
+        resDiv.innerHTML = `<span style="color:red">Ошибка сети</span>`;
+    }
+}
+</script>
+</body>
+</html>

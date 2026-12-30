@@ -47,11 +47,26 @@ def market_index(conn) -> tuple:
     # медиана вместо среднего: устойчива к дорогим премиум-позициям и «техническим» выбросам
     index = round(median(ratios) * 100)
     hist = conn.execute(
-        "SELECT substr(h.at,1,10) d, AVG(h.price/p.our_price) r FROM price_history h"
-        " JOIN products p ON p.id=h.product_id WHERE p.our_price>0 AND p.active=1"
-        " GROUP BY d ORDER BY d"
+        "SELECT d, r FROM ("
+        "  SELECT substr(h.at,1,10) d, h.price / p.our_price r,"
+        "         ROW_NUMBER() OVER (PARTITION BY substr(h.at,1,10), h.product_id ORDER BY h.at DESC) rn"
+        "  FROM price_history h JOIN products p ON p.id=h.product_id"
+        "  WHERE p.our_price>0 AND p.active=1"
+        ") WHERE rn=1"
     ).fetchall()
-    series = [{"date": r["d"], "index": round(r["r"] * 100)} for r in hist]
+    by_day = {}
+    for row in hist:
+        by_day.setdefault(row["d"], []).append(row["r"])
+    series = [{"date": d, "index": round(median(vals) * 100)}
+              for d, vals in sorted(by_day.items())]
+    # Согласование с KPI: за сегодня ряд по price_history неполный
+    # (история пишется только при изменении цены), поэтому последнюю
+    # точку берём по текущему состоянию products — она равна KPI.
+    _today = datetime.now().strftime("%Y-%m-%d")
+    if series and series[-1]["date"] == _today:
+        series[-1]["index"] = index
+    elif not series or series[-1]["date"] != _today:
+        series.append({"date": _today, "index": index})
     if not series:
         series = [{"date": datetime.now().strftime("%Y-%m-%d"), "index": index}]
     return index, series
@@ -367,7 +382,9 @@ def _report_rows(conn, kind: str, items: list):
 
 
 def build_report(conn, kind: str = "prices", period: str = "Последние 7 дней", fmt: str = "HTML") -> dict:
+    from html import escape as _esc_html
     kind = kind if kind in KINDS else "prices"
+    period_esc = _esc_html(period, quote=True)
     ov = overview_payload(conn)
     data = products_payload(conn, limit=100000)
     items = data["items"]
@@ -394,22 +411,30 @@ def build_report(conn, kind: str = "prices", period: str = "Последние 7
         cls = "neg" if d < 0 else ("pos" if d > 0 else "")
         return f'<span class="{cls}">{d:+.1f} %</span>'.replace(".", ",")
 
+    def _esc_cell(v):
+        return _esc_html(str(v), quote=True)
+
     rows = []
     for i in items[:400]:
         money = lambda v: f"{v:,.0f}".replace(",", " ") if v else "—"  # noqa: E731
         if kind == "dumping":
-            cells = [i["comp"], i["name"], money(i["price"]), i["our_sku"] or "—", money(i["our_price"]), fmt_delta(i["delta"])]
+            cells = [_esc_cell(i["comp"]), _esc_cell(i["name"]), money(i["price"]),
+                     _esc_cell(i["our_sku"] or "—"), money(i["our_price"]), fmt_delta(i["delta"])]
         elif kind == "b2b":
-            cells = [i["comp"], i["name"], ", ".join(i["b2b"]), money(i["price"]), i["our_sku"] or "—", fmt_delta(i["delta"])]
+            cells = [_esc_cell(i["comp"]), _esc_cell(i["name"]),
+                     _esc_cell(", ".join(i["b2b"])), money(i["price"]),
+                     _esc_cell(i["our_sku"] or "—"), fmt_delta(i["delta"])]
         else:
-            cells = [i["cat_name"], i["comp"], i["name"], money(i["price"]), i["our_sku"] or "—", money(i["our_price"]), fmt_delta(i["delta"])]
+            cells = [_esc_cell(i["cat_name"]), _esc_cell(i["comp"]), _esc_cell(i["name"]),
+                     money(i["price"]), _esc_cell(i["our_sku"] or "—"),
+                     money(i["our_price"]), fmt_delta(i["delta"])]
         rows.append("<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
 
     index = ov["kpi"]["index"]
     title = f"{KINDS[kind]} · СЗФО"
     created = datetime.now().strftime("%d.%m.%Y %H:%M")
     cat_rows = "".join(
-        f"<tr><td>{c['name']}</td><td class='n'>{c['count']}</td>"
+        f"<tr><td>{_esc_html(str(c['name']), quote=True)}</td><td class='n'>{c['count']}</td>"
         f"<td class='n'>{('{:,.0f}'.format(c['avg_market'])).replace(',', ' ') if c['avg_market'] else '—'}</td>"
         f"<td class='n'>{fmt_delta(c['delta'])}</td></tr>"
         for c in ov["categories"]
@@ -444,7 +469,7 @@ def build_report(conn, kind: str = "prices", period: str = "Последние 7
   <div class="meta" style="text-align:right">Отчёт №{conn.execute('SELECT COALESCE(MAX(id),0)+1 c FROM reports').fetchone()['c']}<br>{created} MSK</div>
 </div>
 <h1>{title}</h1>
-<div class="meta">Период: {period} · источников: {ov['kpi']['sources']} · позиций в базе: {ov['kpi']['positions']} · сопоставлено: {ov['kpi']['matched']}</div>
+<div class="meta">Период: {period_esc} · источников: {ov['kpi']['sources']} · позиций в базе: {ov['kpi']['positions']} · сопоставлено: {ov['kpi']['matched']}</div>
 
 <div class="kpis">
   <div class="k"><i>Индекс цен рынка</i><b>{index if index else '—'}<small> из 100</small></b></div>

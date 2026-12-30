@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Разведка — ФАЙЕРПРОМ</title>
+<style>
+:root{--bg:#F2F0EB;--sf:#fff;--sf2:#F8F6F2;--ink:#171A1D;--ink2:#3C4147;--mut:#71766F;--ln:#E2DED5;--ln2:#D2CDC1;--red:#D62B1F;--rd:#A81D14;--rds:#FBEDEB;--gr:#167A55;--grs:#EAF4EF;--am:#A9701A;--ams:#FAF1DF;--dk:#131619;--dkl:#2B3237;--mo:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.app{display:flex;min-height:100vh}
+.side{width:240px;flex:none;background:var(--dk);color:#C7CDC9;display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;z-index:100}
+.brand{padding:16px 18px;border-bottom:1px solid var(--dkl)}
+.brand b{display:block;color:#fff;font-size:12px;letter-spacing:.14em;font-weight:800}
+.brand span{display:block;font:9px/1 var(--mo);color:#7C8682;letter-spacing:.16em;margin-top:4px}
+.nav{padding:12px}
+.nv{width:100%;display:flex;gap:9px;padding:10px;margin-bottom:3px;border-radius:4px;color:#B9C0BD;text-align:left;font-size:13px;font-weight:500}
+.nv.on{background:#242B30;color:#fff;box-shadow:inset 3px 0 0 var(--red)}
+.nv:hover{background:#1E2428;color:#fff}
+.nv .cnt{margin-left:auto;font:10px var(--mo);color:#7E8883}
+.side-foot{margin-top:auto;padding:12px;border-top:1px solid var(--dkl);font-size:11px;color:#8A9490}
+.main{margin-left:240px;flex:1;display:flex;flex-direction:column;min-width:0}
+.top{position:sticky;top:0;z-index:50;height:54px;display:flex;align-items:center;gap:12px;padding:0 20px;background:rgba(242,240,235,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
+.top .badge{margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;background:var(--ams);color:var(--am);border:1px solid #E8D5A8;font:9px var(--mo);letter-spacing:.08em;text-transform:uppercase;border-radius:3px}
+.top .badge:before{content:"";width:5px;height:5px;background:currentColor;border-radius:50%}
+.hamburger{display:none;width:34px;height:34px;border:1px solid var(--ln);background:var(--sf);border-radius:3px;align-items:center;justify-content:center;font-size:18px}
+.content{padding:20px;max-width:1200px;margin:0 auto;width:100%;flex:1}
+.view{display:none}
+.view.on{display:block}
+h1{font-size:22px;line-height:1.15;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:12.5px;margin:0 0 16px;max-width:75ch}
+.eyebrow{font:9.5px/1 var(--mo);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.eyebrow .flag{padding:2px 6px;background:var(--rds);color:var(--rd);border:1px solid #F2C9C4;font:8px var(--mo);letter-spacing:.1em}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--sf);border:1px solid var(--ln);border-radius:4px;padding:14px;min-height:110px;display:flex;flex-direction:column}
+.kpi .lbl{font:9px var(--mo);letter-spacing:.11em;text-transform:uppercase;color:var(--mut);line-height:1.4}
+.kpi .num{font:24px var(--mo);font-weight:500;letter-spacing:-.04em;margin:8px 0 0}
+.kpi .num small{font-size:10px;color:var(--mut);margin-left:4px}
+.kpi .bot{margin-top:auto;padding-top:8px;font-size:10px;color:var(--mut);display:flex;justify-content:space-between;gap:6px}
+.kpi.dk{background:var(--dk);border-color:var(--dk);color:#fff}
+.kpi.dk .lbl,.kpi.dk .bot{color:#8A9490}
+.kpi.dk .num{color:#fff}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-bottom:12px}
+.grid-eq{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.pnl{background:var(--sf);border:1px solid var(--ln);border-radius:4px;overflow:hidden}
+.pnl-h{display:flex;padding:13px 16px;border-bottom:1px solid var(--ln);gap:10px;align-items:flex-start}
+.pnl-h h2{font-size:13.5px;font-weight:800;margin:0 0 2px}
+.pnl-h p{font-size:11px;color:var(--mut);margin:0}
+.pnl-b{padding:14px 16px}
+.pnl-b.flush{padding:0}
+.posrow{display:grid;grid-template-columns:140px 1fr 60px;gap:10px;align-items:center;padding:8px 16px;border-bottom:1px solid #F0EDE7}
+.posrow:last-child{border-bottom:0}
+.posrow .nm{font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.posrow.us{background:#FCF7F5}
+.posrow.us .nm{color:var(--rd);font-weight:800}
+.lg{width:17px;height:17px;flex:none;display:grid;place-items:center;color:#fff;font:8px var(--mo);border-radius:2px}
+.trk{position:relative;height:8px;background:#F0EDE7;border-radius:1px}
+.trk .z{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:#C7C1B4}
+.trk .f{position:absolute;top:0;bottom:0;background:var(--red);opacity:.85}
+.trk .f.g{background:#3E9C74}
+.trk .me{position:absolute;left:50%;top:-5px;width:9px;height:18px;transform:translateX(-50%);background:var(--dk);border:2px solid #fff}
+.posrow .val{font:10px var(--mo);text-align:right}
+.sig{display:flex;gap:10px;padding:10px 16px;border-bottom:1px solid #F0EDE7;font-size:11.5px;line-height:1.4}
+.sig:last-child{border-bottom:0}
+.sig .dot{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:3px;background:#EFF1F2;color:var(--ink2);font-weight:700;font-size:11px}
+.sig.dn .dot{background:var(--rds);color:var(--red)}
+.sig.up .dot{background:var(--grs);color:var(--gr)}
+.sig.new .dot{background:var(--grs);color:var(--gr)}
+.sig .t{font-weight:600;color:var(--ink)}
+.sig .m{font:9px var(--mo);color:var(--mut);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap}
+.sig .m span{padding:1px 5px;border:1px solid var(--ln);background:#fff}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font:8.5px var(--mo);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);text-align:left;font-weight:500;padding:9px 10px;background:var(--sf2);border-bottom:1px solid var(--ln);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #F0EDE7;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;font:11px var(--mo);white-space:nowrap}
+.cell-c{display:flex;align-items:center;gap:7px;font-size:11px;white-space:nowrap}
+.cell-c .lg{width:20px;height:20px;font-size:8px}
+.soft{font:9.5px var(--mo);color:var(--mut);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;font:9px var(--mo);border:1px solid var(--ln);background:#fff;white-space:nowrap;border-radius:2px}
+.chip.g{color:var(--gr);border-color:#C9E3D7;background:var(--grs)}
+.chip.b{color:var(--rd);border-color:#F0CBC6;background:var(--rds)}
+.chip.f{color:var(--mut);background:var(--sf2)}
+.chip.d{background:var(--dk);border-color:var(--dk);color:#fff}
+.chip.am{color:var(--am);border-color:#E8D5A8;background:var(--ams)}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+.tb{display:flex;gap:8px;padding:11px 16px;border-bottom:1px solid var(--ln);flex-wrap:wrap;align-items:center;background:#fff}
+.tb .search{position:relative;flex:1;min-width:160px;max-width:280px}
+.tb .search input{width:100%;height:30px;padding:0 10px 0 28px;border:1px solid var(--ln2);background:var(--sf2);border-radius:3px;font-size:11.5px;outline:none}
+.tb .search:before{content:"⌕";position:absolute;left:9px;top:5px;color:var(--mut);font-size:14px}
+.sel{height:30px;padding:0 8px;border:1px solid var(--ln2);background:#fff;border-radius:3px;font-size:11.5px;outline:none;max-width:180px}
+.mx{min-width:700px;font:10.5px var(--mo);border-collapse:collapse;width:100%}
+.mx th,.mx td{padding:8px;border-right:1px solid #EFECE5;border-bottom:1px solid #EFECE5;text-align:right;white-space:nowrap}
+.mx thead th{background:var(--dk);color:#AEB8B4;border-color:var(--dkl);font-size:8px;letter-spacing:.08em;padding:10px 8px}
+.mx thead th:first-child{text-align:left;color:#87918D}
+.mx thead th.our{color:#FF9A90;background:#20262A}
+.mx tbody th{position:sticky;left:0;background:#FBF9F5;text-align:left;font:11.5px/1.3 -apple-system,Arial,sans-serif;font-weight:600;color:var(--ink);border-right:1px solid var(--ln);z-index:2}
+.mx td.our{background:#FCF4F2;color:var(--rd);font-weight:600}
+.mx td.hot{background:#FBE7E4;color:#8E2116}
+.mx td.warm{background:#FCF1EF;color:#9C3A30}
+.mx td.cool{background:#EFF6F1;color:#1B6A4B}
+.mx td.cold{background:#E5F1EA;color:#125C41;font-weight:600}
+.mx td.na{color:#B6B0A3;text-align:center}
+.cat-row{padding:11px 16px;border-bottom:1px solid #F0EDE7}
+.cat-row:last-child{border-bottom:0}
+.cat-row .ct{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;margin-bottom:6px}
+.cat-row .ct span{font:9.5px var(--mo)}
+.cb{height:6px;background:#F0EDE7;position:relative;overflow:hidden}
+.cb i{position:absolute;left:0;top:0;bottom:0}
+.cat-row .cm{display:flex;justify-content:space-between;font:8.5px var(--mo);color:var(--mut);margin-top:4px}
+.src{padding:14px;border:1px solid var(--ln);border-radius:4px;background:var(--sf);display:flex;flex-direction:column;gap:8px;min-height:160px}
+.src-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.src .hd{display:flex;gap:10px;align-items:flex-start}
+.src .hd .lg{width:30px;height:30px;font-size:10px}
+.src .hd b{display:block;font-size:12px;line-height:1.3}
+.src .hd a{display:block;font:9px var(--mo);color:var(--mut);margin-top:2px}
+.src .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0;border-top:1px solid #F0EDE7;border-bottom:1px solid #F0EDE7}
+.src .stats b{display:block;font:12px var(--mo);font-weight:500}
+.src .stats span{display:block;font:7.5px var(--mo);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-top:2px}
+.src .foot{font:9px var(--mo);color:var(--mut);margin-top:auto;line-height:1.5}
+.b2b{display:inline-flex;padding:1px 5px;font:8.5px var(--mo);letter-spacing:.06em;background:var(--rds);color:var(--rd);border:1px solid #F2C9C4;border-radius:2px;margin-right:3px}
+.reg{display:inline-flex;padding:1px 5px;font:8.5px var(--mo);letter-spacing:.06em;background:var(--sf2);color:var(--ink2);border:1px solid var(--ln2);border-radius:2px;margin-right:3px}
+.seed{display:grid;grid-template-columns:1fr;gap:6px}
+.seed-it{display:flex;gap:7px;align-items:center;padding:9px 10px;border:1px solid var(--ln);background:#fff;border-radius:3px;font-size:11px}
+.seed-it .q{flex:1;font:10.5px var(--mo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.seed-it button{width:26px;height:26px;flex:none;display:grid;place-items:center;border:1px solid var(--ln);border-radius:3px;color:var(--mut);font-size:12px}
+.weeks{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.weeks button{padding:5px 9px;border:1px solid var(--ln2);background:#fff;border-radius:3px;font:8.5px var(--mo);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.weeks button.on{background:var(--dk);border-color:var(--dk);color:#fff}
+.empty{padding:30px 20px;text-align:center;color:var(--mut);font-size:11.5px;line-height:1.7}
+.foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--ln);display:flex;gap:10px;flex-wrap:wrap;font:8px var(--mo);letter-spacing:.07em;text-transform:uppercase;color:#A39D90}
+@media(max-width:820px){.side{transform:translateX(-100%);transition:transform .22s;box-shadow:8px 0 30px rgba(0,0,0,.3)}.side.open{transform:none}.main{margin-left:0}.hamburger{display:flex}.kpi-grid{grid-template-columns:1fr 1fr}.grid,.grid-eq,.src-grid{grid-template-columns:1fr}.content{padding:14px}.kpi .num{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side" id="side">
+  <div class="brand"><b>ФАЙЕРПРОМ</b><span>КОНКУРЕНТНАЯ РАЗВЕДКА · СЗФО</span></div>
+  <nav class="nav">
+    <button class="nv on" data-v="overview">Обзор рынка</button>
+    <button class="nv" data-v="products">Товары и цены<span class="cnt" id="navP">20</span></button>
+    <button class="nv" data-v="prices">Ценовая матрица</button>
+    <button class="nv" data-v="sources">Источники<span class="cnt" id="navS">6</span></button>
+    <button class="nv" data-v="reports">Отчёты</button>
+    <button class="nv" data-v="search">Поиск конкурентов</button>
+  </nav>
+  <div class="side-foot"><b>Демо-режим APK</b><br>Встроенный снимок · без сервера</div>
+</aside>
+<div class="main">
+<header class="top">
+  <button class="hamburger" id="burger">☰</button>
+  <span id="crumb" style="font:10px var(--mo);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)">Обзор рынка</span>
+  <span class="badge" id="modeBadge">демо · снимок</span>
+</header>
+<div class="content">
+<section class="view on" id="v-overview">
+  <div class="eyebrow"><span>FIRE-PROM · СПб</span><span class="flag">DEMO</span></div>
+  <h1>Рынок под наблюдением</h1>
+  <p class="sub">Подъездные и тамбурные двери для МКД. 6 источников, 20 позиций. Снимок от 14.11.2026.</p>
+  <div class="kpi-grid">
+    <div class="kpi dk"><div class="lbl">Индекс цен</div><div class="num">103,0<small>п.</small></div><div class="bot"><span>рынок = 100</span><span>+3,0</span></div></div>
+    <div class="kpi"><div class="lbl">Позиций</div><div class="num">20</div><div class="bot"><span>сопоставлено</span><span>20</span></div></div>
+    <div class="kpi"><div class="lbl">Ниже нас</div><div class="num">11<small>/20</small></div><div class="bot"><span>риск</span><span>55%</span></div></div>
+    <div class="kpi"><div class="lbl">B2B</div><div class="num">12</div><div class="bot"><span>МКД · УК · ТСЖ</span><span>маркеры</span></div></div>
+  </div>
+  <div class="grid">
+    <div class="pnl"><div class="pnl-h"><div><h2>Ценовое позиционирование</h2><p>Среднее отклонение конкурентов от цены ФАЙЕРПРОМ</p></div></div><div id="posRows"></div></div>
+    <div class="pnl"><div class="pnl-h"><div><h2>Сигналы</h2><p>Изменения на рынке</p></div></div><div id="sigList"></div></div>
+  </div>
+  <div class="pnl"><div class="pnl-h"><div><h2>Источники мониторинга</h2><p>Активность парсинга по каждому конкуренту</p></div></div>
+    <div class="tw"><table><thead><tr><th>Конкурент</th><th>Регион</th><th class="n">Поз.</th><th class="n">Δ к нам</th><th class="n">Обход</th></tr></thead><tbody id="compBody"></tbody></table></div>
+  </div>
+  <div class="foot"><span>Разведка v1.0</span><span>·</span><span>демо-снимок</span></div>
+</section>
+<section class="view" id="v-products">
+  <h1>Товары и цены</h1>
+  <p class="sub">Позиции конкурентов, сопоставленные с номенклатурой ФАЙЕРПРОМ.</p>
+  <div class="pnl">
+    <div class="tb">
+      <div class="search"><input id="pQ" placeholder="Поиск: дверь, люк, УК, ТСЖ"></div>
+      <select class="sel" id="pCat"><option value="all">Все категории</option></select>
+      <select class="sel" id="pSort"><option value="delta-asc">Дешевле нас</option><option value="delta-desc">Дороже нас</option><option value="price">Дорогие</option><option value="price-asc">Дешёвые</option></select>
+    </div>
+    <div class="tw"><table><thead><tr><th>Позиция</th><th>Конкурент</th><th class="n">Цена</th><th class="n">Наша</th><th class="n">Δ</th></tr></thead><tbody id="prodBody"></tbody></table></div>
+  </div>
+</section>
+<section class="view" id="v-prices">
+  <h1>Ценовая матрица</h1>
+  <p class="sub">Средние цены по категориям × конкурентам. Красное — дешевле нас, зелёное — дороже.</p>
+  <div class="pnl"><div class="tw"><table class="mx" id="mxTable"></table></div></div>
+  <div class="grid-eq" style="margin-top:12px">
+    <div class="pnl"><div class="pnl-h"><div><h2>Индекс категорий</h2><p>Отклонение рынка от ФАЙЕРПРОМ</p></div></div><div id="catList"></div></div>
+    <div class="pnl"><div class="pnl-h"><div><h2>Самые агрессивные</h2><p>Топ скидок против аналога</p></div></div><div id="aggrList"></div></div>
+  </div>
+</section>
+<section class="view" id="v-sources">
+  <h1>Источники парсинга</h1>
+  <p class="sub">Каталоги конкурентов, частота обходов, robots.txt.</p>
+  <div class="src-grid" id="srcGrid"></div>
+</section>
+<section class="view" id="v-reports">
+  <h1>Отчёты</h1>
+  <p class="sub">В демо-режиме доступны только сформированные ранее. Для новых нужен сервер.</p>
+  <div class="pnl"><div class="empty">В демо-режиме отчёты не формируются.<br>Укажите адрес сервера в настройках сборки, чтобы включить.</div></div>
+</section>
+<section class="view" id="v-search">
+  <h1>Поиск конкурентов</h1>
+  <p class="sub">Готовые запросы для Яндекс/Google. Скопируйте, найдите конкурента, добавьте в источники.</p>
+  <div class="pnl">
+    <div class="pnl-b">
+      <div class="weeks" id="waves"><button class="on" data-w="all">Все</button><button data-w="1">Волна 1 · B2B</button><button data-w="2">Волна 2 · Конструктив</button><button data-w="3">Волна 3 · Тендеры</button><button data-w="4">Волна 4 · Производство</button></div>
+      <div class="seed" id="seedBody"></div>
+    </div>
+  </div>
+</section>
+</div>
+</div>
+</div>
+<script>
+var COMPS=[
+{id:"1",name:"Мосдвери · СПб",region:"СПб",color:"#28343A",b2b:["оптом", "домофон"]},
+{id:"2",name:"Дозор-Двери",region:"СПб",color:"#3A2B27",b2b:["МКД", "домофон"]},
+{id:"3",name:"СМК-24",region:"Ленинградская обл.",color:"#27312B",b2b:["МКД", "оптом", "домофон"]},
+{id:"4",name:"Двербург · СЗФО",region:"СПб",color:"#33292F",b2b:[]},
+{id:"5",name:"Двери-СПб",region:"СПб",color:"#26323E",b2b:["УК", "ТСЖ", "ЖСК", "МКД", "оптом"]},
+{id:"6",name:"Мосдвери · Калининград",region:"Калининград",color:"#30302A",b2b:["оптом", "домофон"]}
+];
+var CATS=["Подъездные двери для МКД","Технические двери","Люки и лазы","Металлоконструкции","Противопожарные"];
+var PRODS=[
+{n:"Техническая дверь дверь эконом класса МТД-1251",sz:"",cp:27900.0,op:18400.0,c:"1",cat:1,b:[]},
+{n:"Тамбурная двустворчатая дверь ТАД-1270",sz:"",cp:31000.0,op:47200.0,c:"1",cat:0,b:[]},
+{n:"Тамбурная дверь эконом класса ТАД-1269",sz:"",cp:37200.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь №20 порошковое напыление + порошковое напыление",sz:"",cp:38750.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь №21 порошковое напыление + порошковое напыление",sz:"",cp:38750.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь №22 порошковое напыление + порошковое напыление",sz:"",cp:38750.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь №23 порошковое напыление + порошковое напыление",sz:"",cp:38750.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Тамбурная дверь эконом класса ТАД-1268",sz:"",cp:40300.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь с порошковым напылением",sz:"",cp:41850.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь с порошковым напылением синего цвета",sz:"",cp:43400.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Дверь в подъезд, простой окрас",sz:"",cp:46500.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Металлическая дверь в подъезд с порошковым окрасом",sz:"",cp:48050.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Техническая дверь со стеклом МТД-11445",sz:"",cp:49600.0,op:26300.0,c:"1",cat:1,b:[]},
+{n:"Двустворчатая подъездная дверь со стеклом",sz:"",cp:54250.0,op:47200.0,c:"1",cat:0,b:[]},
+{n:"Металлическая техническая дверь МТД-1245",sz:"",cp:54250.0,op:26300.0,c:"1",cat:1,b:[]},
+{n:"Техническая дверь МТД-1246",sz:"",cp:54250.0,op:26300.0,c:"1",cat:1,b:[]},
+{n:"Металлическая дверь со стеклом и решеткой",sz:"",cp:55800.0,op:45800.0,c:"1",cat:3,b:[]},
+{n:"Тамбурная дверь в подъезд ТАД-1263",sz:"",cp:55800.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Техническая дверь МТД-34421",sz:"",cp:56730.0,op:26300.0,c:"1",cat:1,b:[]},
+{n:"Техническая дверь МТД-53422",sz:"",cp:56730.0,op:26300.0,c:"1",cat:1,b:[]},
+{n:"Уличная дверь металлическая со стеклом с художественной ковкой",sz:"",cp:57350.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь с домофоном, порошковый окрас",sz:"",cp:58900.0,op:52500.0,c:"1",cat:0,b:["домофон"]},
+{n:"Подъездная дверь со стеклом и решеткой",sz:"",cp:58900.0,op:45800.0,c:"1",cat:3,b:[]},
+{n:"Подъездная дверь со стеклом и кодовым замком",sz:"",cp:58900.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная двустворчатая дверь с домофоном и стеклом",sz:"",cp:58900.0,op:47200.0,c:"1",cat:0,b:["домофон"]},
+{n:"Дверь в подъезд с домофоном, порошковое напыление",sz:"",cp:58900.0,op:52500.0,c:"1",cat:0,b:["домофон"]},
+{n:"Дверь в подъезд с верхней стеклянной вставкой",sz:"",cp:58900.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Двустворчатая подъездная дверь",sz:"",cp:58900.0,op:47200.0,c:"1",cat:0,b:[]},
+{n:"Двустворчатая дверь с порошковым окрасом",sz:"",cp:58900.0,op:47200.0,c:"1",cat:0,b:[]},
+{n:"Двустворчатая дверь в подъезд с порошковым напылением",sz:"",cp:58900.0,op:47200.0,c:"1",cat:0,b:[]},
+{n:"Дверь в подъезд со стеклом и домофоном",sz:"",cp:58900.0,op:52500.0,c:"1",cat:0,b:["домофон"]},
+{n:"Подъездная дверь с порошковым окрасом",sz:"",cp:58900.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Дверь в подъезд с порошком",sz:"",cp:58900.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Порошковая подъездная дверь",sz:"",cp:58900.0,op:38900.0,c:"1",cat:0,b:[]},
+{n:"Дверь в подъезд порошковая",sz:"",cp:58900.0,op:38900.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь со стеклом и домофоном",sz:"",cp:58900.0,op:52500.0,c:"1",cat:0,b:["домофон"]},
+{n:"Тамбурная дверь ТАД-65461",sz:"",cp:62000.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Светло-фиолетовая дверь в подъезд со стеклом",sz:"",cp:62000.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Дверь в подъезд с окрасом нитроэмалью",sz:"",cp:65100.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Металлическая дверь в тамбур ТАД-1271",sz:"",cp:65100.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Двухстворчатая входная дверь в подъезд",sz:"",cp:68200.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь со стеклом",sz:"",cp:68200.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Техническая дверь МТД-77773",sz:"",cp:69440.0,op:26300.0,c:"1",cat:1,b:[]},
+{n:"Подъездная дверь с порошковым окрасом графитового цвета",sz:"",cp:70060.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Техническая дверь МТД-43701",sz:"",cp:70060.0,op:26300.0,c:"1",cat:1,b:[]},
+{n:"Двустворчатая равнопольная дверь в подъезд",sz:"",cp:70370.0,op:47200.0,c:"1",cat:0,b:[]},
+{n:"Металлическая техническая дверь МТД-33341",sz:"",cp:70680.0,op:26300.0,c:"1",cat:1,b:[]},
+{n:"Подъездная дверь с боковой фрамугой",sz:"",cp:70990.0,op:52500.0,c:"1",cat:0,b:[]},
+{n:"Стальная подъездная дверь со стеклом",sz:"",cp:70990.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь со стеклопакетом и сварной решеткой",sz:"",cp:71300.0,op:87200.0,c:"1",cat:3,b:[]},
+{n:"Железная подъездная дверь",sz:"",cp:71300.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Металлическая тамбурная дверь МДФ ВДА-1266",sz:"",cp:74400.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Металлическая тамбурная дверь ТАД-1267",sz:"",cp:74400.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Металлическая тамбурная дверь ТАД-1272",sz:"",cp:74400.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Входная металлическая тамбурная дверь ТАД-1273",sz:"",cp:74400.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь со светло-синим МДФ и стеклом",sz:"",cp:77500.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Тамбурная дверь эконом класса ТАД-1387",sz:"",cp:85250.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Тамбурная дверь ТАД-111114",sz:"",cp:86800.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Подъездная дверь с отделкой МДФ цвета аквамарин",sz:"",cp:102300.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Тамбурная дверь МДФ ТАД-11117",sz:"",cp:102300.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Тамбурная входная дверь ТАД-34450",sz:"",cp:103230.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Двустворчатая подъездная дверь МДФ с верхней фрамугой",sz:"",cp:132370.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Двустворчатая подъездная дверь МДФ с дверными молотками",sz:"",cp:132990.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Металлическая тамбурная дверь ВДА-1264",sz:"",cp:139500.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Остекленная тамбурная дверь в подъезд ТАД-1265",sz:"",cp:159650.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Элитная подъездная дверь МДФ со стеклянной фрамугой",sz:"",cp:164300.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Элитная парадная дверь МДФ со стеклопакетом и ковкой",sz:"",cp:211730.0,op:64500.0,c:"1",cat:0,b:[]},
+{n:"Входная дверь в подъезд МКД",sz:"",cp:11800.0,op:24900.0,c:"2",cat:0,b:["МКД"]},
+{n:"Подъездная металлическая дверь",sz:"",cp:12000.0,op:24900.0,c:"2",cat:0,b:[]},
+{n:"Входная дверь Д-927 с местом под домофон",sz:"",cp:13900.0,op:24900.0,c:"2",cat:0,b:["домофон"]},
+{n:"Дверь входная металлическая для МКД",sz:"",cp:15900.0,op:24900.0,c:"2",cat:0,b:["МКД"]},
+{n:"Металлическая дверь в подъезд",sz:"",cp:16000.0,op:24900.0,c:"2",cat:0,b:[]},
+{n:"Металлическая дверь Д-882 для подъезда",sz:"",cp:19700.0,op:24900.0,c:"2",cat:0,b:[]},
+{n:"Техническая дверь с выводом домофона",sz:"",cp:23900.0,op:18400.0,c:"2",cat:1,b:["домофон"]},
+{n:"Дверь входная металлическая для установки в подъезде",sz:"",cp:25800.0,op:24900.0,c:"2",cat:0,b:[]},
+{n:"Металлическая дверь базовая",sz:"",cp:10000.0,op:24900.0,c:"2",cat:0,b:[]},
+{n:"Входная двустворчатая дверь Т-3",sz:"",cp:22000.0,op:24900.0,c:"3",cat:0,b:[]},
+{n:"Дверь Т-8",sz:"",cp:27265.0,op:24900.0,c:"3",cat:0,b:[]},
+{n:"Подъездная дверь М-1",sz:"",cp:28000.0,op:24900.0,c:"3",cat:0,b:[]},
+{n:"Подъездная дверь со стеклопакетом",sz:"",cp:29000.0,op:24900.0,c:"3",cat:0,b:[]},
+{n:"Дверь К-5",sz:"",cp:32149.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Входная подъездная дверь БЮДЖЕТ",sz:"",cp:35000.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Входная подъездная дверь со стеклом и вентиляцией",sz:"",cp:36500.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Дверь К-4",sz:"",cp:38150.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Дверь тамбурная Т-1",sz:"",cp:38800.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Входные двери Гарант",sz:"",cp:39500.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Дверь в подъезд Барьер",sz:"",cp:39900.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Входная металлическая тамбурная дверь В-9",sz:"",cp:40000.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Металлическая дверь Т-2",sz:"",cp:41600.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Входная металлическая тамбурная Т-3",sz:"",cp:43150.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Входная металлическая тамбурная дверь Т-5",sz:"",cp:44500.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Металлические двери К-3",sz:"",cp:45000.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Металлическая дверь Магнит 2",sz:"",cp:47000.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Дверь входная Т-4",sz:"",cp:48600.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Подъездная дверь Д-5",sz:"",cp:54900.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Подъездная дверь Т-6",sz:"",cp:55500.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Двустворчатая дверь Д-4",sz:"",cp:57000.0,op:47200.0,c:"3",cat:0,b:[]},
+{n:"Дверь Т-9",sz:"",cp:58500.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Двери К-6",sz:"",cp:60000.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Входная металлическая двустворчатая дверь Д-3",sz:"",cp:67600.0,op:47200.0,c:"3",cat:0,b:[]},
+{n:"Подъездная дверь Д-2",sz:"",cp:67600.0,op:64500.0,c:"3",cat:0,b:[]},
+{n:"Подъездная дверь Д-1",sz:"",cp:83500.0,op:64500.0,c:"3",cat:0,b:[]},
+{n:"Двери в подъезд Магнит-1",sz:"",cp:34790.0,op:52500.0,c:"3",cat:0,b:[]},
+{n:"Двери в подъезд 1",sz:"",cp:347600.0,op:64500.0,c:"3",cat:0,b:[]},
+{n:"Входная дверь в подъезд Гранит Ультра Престиж",sz:"",cp:165000.0,op:64500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд ПН10",sz:"",cp:16900.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд ТБ6",sz:"",cp:23600.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд Т6",sz:"",cp:24000.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд ТБ11",sz:"",cp:25600.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд ТБ13",sz:"",cp:25600.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд ТБ46",sz:"",cp:25900.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд ТБ47",sz:"",cp:25900.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд ПН38",sz:"",cp:26900.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд ТБ19",sz:"",cp:28400.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд ТБ48",sz:"",cp:28600.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд МД71",sz:"",cp:30500.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд Д1 1",sz:"",cp:30500.0,op:24900.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд Т8",sz:"",cp:34500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд Артхаус-04",sz:"",cp:46200.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С1",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С4",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С5",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С8",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С10",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С14",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С15",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С16",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С17",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С18",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С19",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С30",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С32",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С33",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С34",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С35",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С36",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С37",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С38",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С39",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С40",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С41",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С7",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С9",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С31",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С28",sz:"",cp:46500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд Сенатор 12 см",sz:"",cp:47700.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд Гранит М3",sz:"",cp:49000.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С2",sz:"",cp:54200.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд С59",sz:"",cp:54500.0,op:52500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд Е3 3",sz:"",cp:149100.0,op:64500.0,c:"4",cat:0,b:[]},
+{n:"AR-22 - Арочная дверь",sz:"",cp:165000.0,op:64500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь в подъезд Е3 4",sz:"",cp:194000.0,op:64500.0,c:"4",cat:0,b:[]},
+{n:"Входная дверь Гарда mini Металл/Металл",sz:"",cp:25350.0,op:24900.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Райтвер Стронг 100М",sz:"",cp:27860.0,op:24900.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Броня 9",sz:"",cp:32900.0,op:52500.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Броня 9 серебро",sz:"",cp:32900.0,op:52500.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Гранит Дача",sz:"",cp:34100.0,op:52500.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Термо 3 антик медь/дуб ардеш",sz:"",cp:39090.0,op:52500.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Стальной стандарт S3 медный антик",sz:"",cp:40500.0,op:52500.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Стальной стандарт S3 чёрная шагрень",sz:"",cp:40500.0,op:52500.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Райтвер Термо-К Венге",sz:"",cp:45500.0,op:52500.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь техническая полуторная Броня Антик медь",sz:"",cp:46500.0,op:26300.0,c:"5",cat:1,b:[]},
+{n:"Входная дверь Техас с терморазрывом",sz:"",cp:79800.0,op:64500.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Броня Марс 8017 Стеклопакет Термо",sz:"",cp:87000.0,op:64500.0,c:"5",cat:0,b:[]},
+{n:"Входная дверь Сириус ТЕРМО",sz:"",cp:89180.0,op:64500.0,c:"5",cat:0,b:[]},
+{n:"Подъездная дверь №23 порошковое напыление + порошковое напыление",sz:"",cp:19375.0,op:24900.0,c:"6",cat:0,b:[]},
+{n:"Подъездная дверь с домофоном, отделка: окрас НЦ",sz:"",cp:26350.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Подъездная дверь с домофоном, простой окрас",sz:"",cp:26350.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Двустворчатая подъездная дверь со стеклом",sz:"",cp:27125.0,op:47200.0,c:"6",cat:0,b:[]},
+{n:"Подъездная дверь с домофоном. Отделка порошковый окрас",sz:"",cp:27900.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Неравнопольная подъездная дверь с домофоном",sz:"",cp:27900.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Уличная дверь металлическая со стеклом с художественной ковкой",sz:"",cp:28675.0,op:24900.0,c:"6",cat:0,b:[]},
+{n:"Подъездная дверь с домофоном и стеклопакетом",sz:"",cp:29450.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Подъездная дверь с домофоном, порошковый окрас",sz:"",cp:29450.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Подъездная двустворчатая дверь с домофоном и стеклом",sz:"",cp:29450.0,op:47200.0,c:"6",cat:0,b:["домофон"]},
+{n:"Дверь в подъезд с домофоном, порошковое напыление",sz:"",cp:29450.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Дверь в подъезд со стеклом и домофоном",sz:"",cp:29450.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Подъездная дверь с порошковым окрасом",sz:"",cp:29450.0,op:24900.0,c:"6",cat:0,b:[]},
+{n:"Дверь в подъезд порошковая",sz:"",cp:29450.0,op:38900.0,c:"6",cat:0,b:[]},
+{n:"Дверь с домофоном и стеклопакетом",sz:"",cp:31000.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Дверь с домофоном в подъезд со стеклянной верхней вставкой",sz:"",cp:31000.0,op:24900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Тамбурная дверь ТАД-65461",sz:"",cp:31000.0,op:24900.0,c:"6",cat:0,b:[]},
+{n:"Светло-фиолетовая дверь в подъезд со стеклом",sz:"",cp:31000.0,op:24900.0,c:"6",cat:0,b:[]},
+{n:"Дверь с домофоном, стеклом и ковкой",sz:"",cp:34100.0,op:52500.0,c:"6",cat:0,b:["домофон"]},
+{n:"Двухстворчатая входная дверь в подъезд",sz:"",cp:34100.0,op:52500.0,c:"6",cat:0,b:[]},
+{n:"Двустворчатая равнопольная дверь в подъезд",sz:"",cp:35185.0,op:47200.0,c:"6",cat:0,b:[]},
+{n:"Подъездная дверь с боковой фрамугой",sz:"",cp:35495.0,op:52500.0,c:"6",cat:0,b:[]},
+{n:"Стальная подъездная дверь со стеклом",sz:"",cp:35495.0,op:52500.0,c:"6",cat:0,b:[]},
+{n:"Подъездная дверь со стеклопакетом и сварной решеткой",sz:"",cp:35650.0,op:45800.0,c:"6",cat:3,b:[]},
+{n:"Железная подъездная дверь",sz:"",cp:35650.0,op:52500.0,c:"6",cat:0,b:[]},
+{n:"Подъездная дверь с видеодомофоном",sz:"",cp:44950.0,op:71900.0,c:"6",cat:0,b:["домофон"]},
+{n:"Подъездная дверь с домофоном, отделка МДФ",sz:"",cp:44950.0,op:52500.0,c:"6",cat:0,b:["домофон"]},
+{n:"Подъездная дверь с отделкой МДФ цвета аквамарин",sz:"",cp:51150.0,op:52500.0,c:"6",cat:0,b:[]},
+{n:"Остекленная тамбурная дверь в подъезд ТАД-1265",sz:"",cp:79825.0,op:64500.0,c:"6",cat:0,b:[]}
+];
+var SIGNALS=[
+{t:"Источник подключён: Мосдвери · Калининград",m:["Мосдвери · Калининград"],k:"new"},
+{t:"Источник подключён: Двери-СПб",m:["Двери-СПб"],k:"new"},
+{t:"Источник подключён: Двербург · СЗФО",m:["Двербург · СЗФО"],k:"new"},
+{t:"Источник подключён: СМК-24",m:["СМК-24"],k:"new"},
+{t:"Источник подключён: Дозор-Двери",m:["Дозор-Двери"],k:"new"},
+{t:"Источник подключён: Мосдвери · СПб",m:["Мосдвери · СПб"],k:"new"}
+];
+var SEED=[
+{q:"Мосдвери купить двери",r:"СПб",w:1},
+{q:"Дозор-Двери купить двери",r:"СПб",w:1},
+{q:"СМК-24 купить двери",r:"СПб",w:1},
+{q:"Двербург купить двери",r:"СПб",w:1},
+{q:"Двери-СПб купить двери",r:"СПб",w:1},
+{q:"Мосдвери купить двери",r:"СПб",w:1}
+];
+function $(s){return document.querySelector(s)}
+function $$(s){return [].slice.call(document.querySelectorAll(s))}
+function cmp(id){for(var i=0;i<COMPS.length;i++)if(COMPS[i].id===id)return COMPS[i];return null}
+function fmt(n){return n==null?"—":Math.round(n).toLocaleString("ru-RU").replace(/\u00a0/g," ")}
+function money(n){return n==null?"—":fmt(n)+" ₽"}
+function pct(v){return v==null?"—":(v>0?"+":"−")+Math.abs(v).toFixed(1).replace(".",",")+"%"}
+function delta(p){return (p.cp-p.op)/p.op*100}
+function initials(n){return (n||"").split(/\s+/).slice(0,2).map(function(w){return w.charAt(0)}).join("").toUpperCase()}
+function renderOverview(){
+  var deltas={};
+  PRODS.forEach(function(p){if(!deltas[p.c])deltas[p.c]=[];deltas[p.c].push(delta(p))});
+  var rows=COMPS.map(function(c){var arr=deltas[c.id]||[];var avg=arr.length?arr.reduce(function(a,b){return a+b},0)/arr.length:null;return {c:c,d:avg}}).sort(function(a,b){return (a.d||0)-(b.d||0)});
+  var html=rows.map(function(r){
+    var half=Math.min(50,Math.abs(r.d)/15*50);var left=r.d<0?50-half:50;
+    return '<div class="posrow"><div class="nm"><span class="lg" style="background:'+r.c.color+'">'+initials(r.c.name)+'</span>'+r.c.name+'</div><div class="trk"><span class="z"></span><span class="f'+(r.d>0?" g":"")+'" style="left:'+left+'%;width:'+half+'%"></span></div><div class="val">'+pct(r.d)+'</div></div>';
+  }).join("");
+  $("#posRows").innerHTML='<div class="posrow us"><div class="nm"><span class="lg" style="background:#D62B1F">ФП</span>ФАЙЕРПРОМ</div><div class="trk"><span class="z"></span><span class="me"></span></div><div class="val">база</div></div>'+html;
+  $("#sigList").innerHTML=SIGNALS.map(function(s){var ch=s.k==="dn"?"−":"+";return '<div class="sig '+s.k+'"><span class="dot">'+ch+'</span><div style="min-width:0"><div class="t">'+s.t+'</div><div class="m">'+s.m.map(function(x){return '<span>'+x+'</span>'}).join("")+'</div></div></div>'}).join("");
+  $("#compBody").innerHTML=COMPS.map(function(c){var arr=deltas[c.id]||[];var avg=arr.length?arr.reduce(function(a,b){return a+b},0)/arr.length:null;var cnt=PRODS.filter(function(p){return p.c===c.id}).length;
+    return '<tr><td><div class="cell-c"><span class="lg" style="background:'+c.color+'">'+initials(c.name)+'</span><div><b style="display:block;font-size:11.5px">'+c.name+'</b><span class="soft">'+c.region+'</span></div></div></td><td>'+c.region+'</td><td class="n">'+cnt+'</td><td class="n">'+(avg==null?'<span class="chip f">—</span>':'<span class="chip '+(avg<0?'b':(avg>0?'g':'f'))+'">'+pct(avg)+'</span>')+'</td><td class="n soft">демо</td></tr>';
+  }).join("");
+  $("#navS").textContent=COMPS.length;$("#navP").textContent=PRODS.length;
+}
+var pSort="delta-asc",pCat="all",pQ="";
+function renderProducts(){
+  var list=PRODS.filter(function(p){if(pCat!=="all"&&String(p.cat)!==String(pCat))return false;if(pQ){var q=pQ.toLowerCase();var hay=(p.n+" "+cmp(p.c).name+" "+(p.b||[]).join(" ")).toLowerCase();if(hay.indexOf(q)<0)return false}return true});
+  var key=pSort==="delta-asc"?function(a,b){return delta(a)-delta(b)}:pSort==="delta-desc"?function(a,b){return delta(b)-delta(a)}:pSort==="price"?function(a,b){return b.cp-a.cp}:function(a,b){return a.cp-b.cp};
+  list.sort(key);
+  $("#prodBody").innerHTML=list.map(function(p){var d=delta(p);var cls=d<-0.05?"b":(d>0.05?"g":"f");var c=cmp(p.c);
+    return '<tr><td><div style="font-size:11.5px;font-weight:600">'+p.n+'</div><div class="soft">'+p.sz+(p.b&&p.b.length?' · '+p.b.join(", "):'')+'</div></td><td><div class="cell-c"><span class="lg" style="background:'+c.color+'">'+initials(c.name)+'</span>'+c.name+'</div></td><td class="n">'+money(p.cp)+'</td><td class="n">'+money(p.op)+'</td><td class="n"><span class="chip '+cls+'">'+pct(d)+'</span></td></tr>';
+  }).join("")||'<tr><td colspan="5"><div class="empty">Ничего не найдено</div></td></tr>';
+}
+$("#pQ").addEventListener("input",function(e){pQ=e.target.value;renderProducts()});
+$("#pCat").addEventListener("change",function(e){pCat=e.target.value;renderProducts()});
+$("#pSort").addEventListener("change",function(e){pSort=e.target.value;renderProducts()});
+$("#pCat").innerHTML='<option value="all">Все категории</option>'+CATS.map(function(c,i){return '<option value="'+i+'">'+c+'</option>'}).join("");
+function renderMatrix(){
+  var cats=CATS.map(function(name,ci){var list=PRODS.filter(function(p){return p.cat===ci});if(!list.length)return null;var our=list.reduce(function(a,p){return a+p.op},0)/list.length;return {ci:ci,name:name,our:our,count:list.length}}).filter(Boolean);
+  var head='<thead><tr><th>Категория</th>'+COMPS.map(function(c){return '<th>'+c.name+'</th>'}).join("")+'<th class="our">ФП</th></tr></thead>';
+  var body='<tbody>'+cats.map(function(cat){
+    var cells=COMPS.map(function(c){var list=PRODS.filter(function(p){return p.cat===cat.ci && p.c===c.id});if(!list.length)return '<td class="na">—</td>';var avg=list.reduce(function(a,p){return a+p.cp},0)/list.length;var d=(avg-cat.our)/cat.our*100;var cls=d<=-5?"hot":(d<-1.5?"warm":(d<1.5?"":(d<5?"cool":"cold")));return '<td class="'+cls+'">'+fmt(avg)+'</td>'}).join("");
+    return '<tr><th>'+cat.name+'<span class="hint">'+cat.count+' SKU</span></th>'+cells+'<td class="our">'+fmt(cat.our)+'</td></tr>';
+  }).join("")+'</tbody>';
+  $("#mxTable").innerHTML=head+body;
+  var stats=cats.map(function(c){var dev=[];COMPS.forEach(function(co){var list=PRODS.filter(function(p){return p.cat===c.ci && p.c===co.id});list.forEach(function(p){dev.push(delta(p))})});if(!dev.length)return null;var avg=dev.reduce(function(a,b){return a+b},0)/dev.length;return {name:c.name,d:avg,count:c.count}}).filter(Boolean).sort(function(a,b){return a.d-b.d});
+  var mx=Math.max.apply(null,stats.map(function(s){return Math.abs(s.d)}).concat([1]));
+  $("#catList").innerHTML=stats.map(function(s){var w=Math.max(4,Math.abs(s.d)/mx*100);var col=s.d<=0?"var(--red)":"#3E9C74";return '<div class="cat-row"><div class="ct"><b>'+s.name+'</b><span style="color:'+(s.d<=0?"var(--rd)":"var(--gr)")+'">'+pct(s.d)+'</span></div><div class="cb"><i style="width:'+w+'%;background:'+col+'"></i></div><div class="cm"><span>'+s.count+' SKU</span><span>демо</span></div></div>'}).join("");
+  var aggr=PRODS.slice().sort(function(a,b){return delta(a)-delta(b)}).slice(0,6);
+  $("#aggrList").innerHTML=aggr.map(function(p){var d=delta(p);return '<div class="sig '+(d<0?"dn":"up")+'" style="align-items:center"><span class="dot">'+(d<0?"−":"+")+'</span><div style="min-width:0;flex:1"><div class="t" style="font-size:11px">'+p.n+'</div><div class="m"><span>'+cmp(p.c).name+'</span><span>'+money(p.cp)+' vs '+money(p.op)+'</span></div></div><div style="flex:none"><span class="chip '+(d<0?"b":"g")+'">'+pct(d)+'</span></div></div>'}).join("");
+}
+function renderSources(){
+  $("#srcGrid").innerHTML=COMPS.map(function(c){var prods=PRODS.filter(function(p){return p.c===c.id});var avg=prods.length?prods.reduce(function(a,p){return a+p.cp},0)/prods.length:0;var deltas=prods.map(function(p){return delta(p)});var avd=deltas.length?deltas.reduce(function(a,b){return a+b},0)/deltas.length:null;var b2b=c.b2b.map(function(x){return '<span class="b2b">'+x+'</span>'}).join("");
+    return '<div class="src"><div class="hd"><span class="lg" style="background:'+c.color+'">'+initials(c.name)+'</span><div style="min-width:0"><b>'+c.name+'</b><a>'+c.id+'.ru</a></div></div><div>'+(b2b||'<span class="reg">без тегов</span>')+'<span class="reg">'+c.region+'</span></div><div class="stats"><div><b>'+prods.length+'</b><span>позиций</span></div><div><b>'+fmt(avg)+'</b><span>медиана</span></div><div><b style="color:'+(avd==null?'var(--mut)':(avd<0?'var(--red)':'var(--green)'))+'">'+(avd==null?'—':pct(avd))+'</b><span>Δ</span></div></div><div class="foot">Снимок: демо · robots.txt: разрешено</div></div>';
+  }).join("");
+}
+var wave="all";
+function renderSeed(){
+  var list=SEED.filter(function(s){return wave==="all"||String(s.w)===wave});
+  $("#seedBody").innerHTML=list.map(function(s){return '<div class="seed-it"><span class="reg">'+s.r+'</span><span class="q" title="'+s.q+'">'+s.q+'</span><button onclick="copyQ(\''+s.q.replace(/'/g,"\\'")+'\')">⧉</button></div>'}).join("");
+}
+function copyQ(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast("Скопировано")})}else{toast(t)}}
+$("#waves").addEventListener("click",function(e){var b=e.target.closest("button[data-w]");if(!b)return;wave=b.dataset.w;[].forEach.call(this.children,function(x){x.classList.toggle("on",x===b)});renderSeed()});
+function toast(msg){var t=document.createElement("div");t.textContent=msg;t.style.cssText="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#131619;color:#fff;padding:10px 16px;border-radius:4px;font-size:12px;z-index:999;box-shadow:0 8px 20px rgba(0,0,0,.3)";document.body.appendChild(t);setTimeout(function(){t.remove()},1800)}
+function setView(v){$$(".view").forEach(function(s){s.classList.toggle("on",s.id==="v-"+v)});$$(".nv").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});var titles={overview:"Обзор рынка",products:"Товары и цены",prices:"Ценовая матрица",sources:"Источники",reports:"Отчёты",search:"Поиск конкурентов"};$("#crumb").textContent=titles[v]||v;$("#side").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"})}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(b){setView(b.dataset.v);return}});
+$("#burger").addEventListener("click",function(){$("#side").classList.toggle("open")});
+renderOverview();renderProducts();renderMatrix();renderSources();renderSeed();
+</script>
+</body>
+</html>

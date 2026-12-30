@@ -213,8 +213,10 @@ class ScanJob:
                                 "UPDATE products SET price=?, price_prev=?, price_old=?, updated_at=?,"
                                 " last_seen=?, active=1, url=?,"
                                 " image=CASE WHEN ?='' THEN image ELSE ? END,"
+                                " cat=COALESCE(?, cat), size=COALESCE(NULLIF(?, ''), size), sku=COALESCE(NULLIF(?, ''), sku),"
                                 " our_price=?, our_sku=?, our_name=?, match_score=?, match_kind=?, match_seg=?, b2b=? WHERE id=?",
                                 (new_price, old_price, it.price_old, ts, ts, it.url, it.image, it.image,
+                                 getattr(it, "cat", None), getattr(it, "size", ""), getattr(it, "sku", ""),
                                  matched["price"] if matched else row["our_price"],
                                  matched["sku"] if matched else row["our_sku"],
                                  matched["name"] if matched else row["our_name"],
@@ -238,8 +240,10 @@ class ScanJob:
                             conn.execute(
                                 "UPDATE products SET last_seen=?, active=1, price_old=?,"
                                 " url=?, image=CASE WHEN ?='' THEN image ELSE ? END,"
+                                " cat=COALESCE(?, cat), size=COALESCE(NULLIF(?, ''), size), sku=COALESCE(NULLIF(?, ''), sku),"
                                 " our_price=?, our_sku=?, our_name=?, match_score=?, match_kind=?, match_seg=?, b2b=? WHERE id=?",
                                 (ts, it.price_old, it.url, it.image, it.image,
+                                 getattr(it, "cat", None), getattr(it, "size", ""), getattr(it, "sku", ""),
                                  matched["price"] if matched else row["our_price"],
                                  matched["sku"] if matched else row["our_sku"],
                                  matched["name"] if matched else row["our_name"],

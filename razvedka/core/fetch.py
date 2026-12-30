@@ -58,19 +58,83 @@ def host_of(url: str) -> str:
         return ""
 
 
-def _throttle(host: str) -> None:
+def _throttle(host: str, interval: float = None) -> None:
     if not host:
         return
+    if interval is None:
+        interval = MIN_INTERVAL
+    wait = 0.0
     with _lock:
         now = time.time()
         last = _last_hit.get(host, 0)
-        wait = MIN_INTERVAL - (now - last)
+        wait = interval - (now - last)
         if wait > 0:
-            time.sleep(wait)
-        _last_hit[host] = time.time()
+            _last_hit[host] = now + wait
+        else:
+            _last_hit[host] = now
+            wait = 0.0
+    if wait > 0:
+        time.sleep(wait)
 
 
 _session = requests.Session()
+_thread_local = threading.local()
+
+def _get_session() -> requests.Session:
+    s = getattr(_thread_local, "session", None)
+    if s is None:
+        s = requests.Session()
+        s.headers.update(_session.headers)
+        _thread_local.session = s
+    return s
+
+def _is_ssrf_url(url: str) -> bool:
+    try:
+        import ipaddress, socket
+        from urllib.parse import urlparse
+        p = urlparse(url)
+        if p.scheme not in ("http", "https"):
+            return True
+        host = (p.hostname or "").strip().lower()
+        if not host:
+            return True
+        if host in ("localhost", "localhost.localdomain", "0.0.0.0"):
+            return True
+        try:
+            ip = ipaddress.ip_address(host)
+            return (ip.is_private or ip.is_loopback or ip.is_link_local
+                    or ip.is_reserved or ip.is_multicast or ip.is_unspecified)
+        except ValueError:
+            pass
+        try:
+            infos = socket.getaddrinfo(host, None)
+        except socket.gaierror:
+            return False
+        for info in infos:
+            try:
+                ip = ipaddress.ip_address(info[4][0])
+                if (ip.is_private or ip.is_loopback or ip.is_link_local
+                        or ip.is_reserved or ip.is_multicast or ip.is_unspecified):
+                    return True
+            except ValueError:
+                continue
+        return False
+    except Exception:
+        return True
+
+def _get_crawl_delay(url: str) -> float:
+    try:
+        from urllib.parse import urlparse
+        parts = urlparse(url)
+        origin = f"{parts.scheme}://{parts.netloc}"
+        with _robots_lock:
+            rb = _robots_cache.get(origin)
+        if rb and rb.crawl_delay:
+            return rb.crawl_delay
+    except Exception:
+        pass
+    return MIN_INTERVAL
+
 _session.headers.update(
     {
         "User-Agent": USER_AGENT,
@@ -88,14 +152,39 @@ def fetch(url: str, timeout: int = TIMEOUT, throttle: bool = True) -> FetchResul
     if not url:
         res.error = "Пустой URL"
         return res
+    if _is_ssrf_url(url):
+        res.error = "Запрещённый адрес (SSRF)"
+        return res
     if throttle:
-        _throttle(host_of(url))
+        _throttle(host_of(url), _get_crawl_delay(url))
     t0 = time.time()
     try:
-        r = _session.get(url, timeout=timeout, allow_redirects=True)
+        r = _get_session().get(url, timeout=timeout, allow_redirects=True, stream=True)
+        if _is_ssrf_url(r.url):
+            r.close()
+            res.error = "Редирект на запрещённый адрес (SSRF)"
+            return res
         res.status = r.status_code
         res.final_url = r.url
-        res.bytes_ = len(r.content or b"")
+        ct = (r.headers.get("Content-Type") or "").lower()
+        if ct and not (ct.startswith("text/") or "html" in ct or "xml" in ct or "json" in ct):
+            r.close()
+            res.error = f"Неподходящий Content-Type: {ct[:60]}"
+            return res
+        MAX_BYTES = 2_000_000
+        buf = bytearray()
+        for chunk in r.iter_content(65536):
+            if not chunk:
+                break
+            buf.extend(chunk)
+            if len(buf) >= MAX_BYTES:
+                r.close()
+                res.error = f"Ответ больше {MAX_BYTES} байт"
+                return res
+        r.close()
+        r._content = bytes(buf)
+        r._content_consumed = True
+        res.bytes_ = len(buf)
         if r.encoding is None or r.encoding.lower() in ("iso-8859-1", "ascii"):
             r.encoding = r.apparent_encoding or "utf-8"
         res.text = r.text or ""

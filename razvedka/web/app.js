@@ -467,7 +467,8 @@
     var mp = $("#monitorP");
     if (mp) {
       mp.textContent = "Фокус: подъездные двери для МКД · СЗФО. Задержка 1,5 с, robots.txt соблюдается. " +
-        (sched.enabled ? "Автообход включён" + (sched.next_run ? ", следующий " + String(sched.next_run).slice(5, 16) : "") : "Автообход выключен — обход только по кнопке") + ".";
+        (sched.enabled ? "Автообход включён" + (sched.next_run ? ", следующий " + String(sched.next_run).slice(5, 16) : "") : "Автообход выключен — обход только по кнопке") + "." +
+        (window.__LOCAL_MODE__ && window.__LOCAL_MODE__.background ? " Фоновый режим: " + window.__LOCAL_MODE__.background + "." : "");
     }
 
     var last = src.last_scan;
@@ -555,7 +556,7 @@
     $("#drawer").classList.remove("on");
     $("#drawerBack").classList.remove("on");
     $("#drawer").setAttribute("aria-hidden", "true");
-    if (!$("#addBack").classList.contains("on") && !$("#scanBack").classList.contains("on") && !$("#parseBack").classList.contains("on")) {
+    if (!$("#addBack").classList.contains("on") && !$("#bulkBack").classList.contains("on") && !$("#scanBack").classList.contains("on") && !$("#parseBack").classList.contains("on")) {
       document.body.style.overflow = "";
     }
   }
@@ -915,6 +916,110 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+
+  // ------------------------------------------------------- автопоиск конкурентов
+  function mergeCandidates(r) {
+    if (!r || !r.candidates || !state.disco) return;
+    state.disco.candidates = r.candidates;
+  }
+
+  function renderDisco() {
+    var d = state.disco;
+    var panel = $("#discPanel");
+    if (!panel || !d) return;
+    var bar = $("#discBar");
+    if (bar) bar.style.width = (d.pct || 0) + "%";
+    var stop = $("#discStop");
+    if (stop) stop.style.display = d.running ? "" : "none";
+    var stat = $("#discStat");
+    if (stat) {
+      var n = (d.candidates || []).length;
+      stat.textContent = d.running
+        ? (d.label || "Поиск…") + " · запросов " + d.queries_done + "/" + d.queries_total +
+          " · проверено " + d.checked + " · найдено " + d.found + " · добавлено " + d.added
+        : (d.status === "idle"
+            ? "Автопоиск ещё не запускался: известно " + n + " кандидатов"
+            : "Проверено " + d.checked + ", найдено " + d.found + ", добавлено " + d.added +
+              " · кандидатов в списке: " + n);
+    }
+    var log = $("#discLog");
+    if (log) {
+      log.innerHTML = (d.log || []).slice(-40).map(function (l) {
+        return '<div class="sl"><span>' + esc(l.t) + "</span>" + esc(l.text) + "</div>";
+      }).join("");
+      log.scrollTop = log.scrollHeight;
+    }
+    var list = $("#discList");
+    if (!list) return;
+    var cands = (d.candidates || []).slice(0, 12);
+    if (!cands.length) {
+      list.innerHTML = '<div class="rep-empty">Кандидатов пока нет. Запустите автопоиск — парсер пройдёт по seed-запросам.</div>';
+      return;
+    }
+    list.innerHTML = cands.map(function (c) {
+      var st = c.status === "added" ? "добавлен" : (c.status === "rejected" ? "не конкурент" : (c.verified ? "проверен" : "ссылка"));
+      var metaBits = [c.domain];
+      if (c.positions) metaBits.push(c.positions + " " + plural(c.positions, "позиция", "позиции", "позиций"));
+      if (c.sample_price) metaBits.push("от " + c.sample_price + " ₽");
+      if (c.region) metaBits.push(c.region);
+      if (c.via) metaBits.push(c.via);
+      if (c.reason) metaBits.push(c.reason);
+      return '<div class="cand"><span class="ci"><svg class="ic" style="width:12px;height:12px"><use href="#i-globe"/></svg></span>' +
+        '<div class="cb"><b>' + esc(c.name || c.domain) + "</b><span>" + esc(metaBits.join(" · ")) + "</span></div>" +
+        '<span class="st ' + c.status + '">' + st + "</span>" +
+        (c.status === "new"
+          ? '<div class="ca"><button class="btn btn-sm" data-cand-accept="' + c.id + '">Добавить</button>' +
+            '<button class="btn btn-sm" data-cand-reject="' + c.id + '">Скрыть</button></div>'
+          : "") +
+        "</div>";
+    }).join("");
+  }
+
+  function loadDisco() {
+    return api("discover").then(function (d) {
+      state.disco = d;
+      var panel = $("#discPanel");
+      if (panel) panel.style.display = "";
+      renderDisco();
+      return d;
+    }).catch(function () {
+      var panel = $("#discPanel");
+      if (panel) panel.style.display = "none";   // серверная версия автопоиск не умеет
+      return null;
+    });
+  }
+
+  function pollDisco() {
+    clearTimeout(state.discoTimer);
+    state.discoTimer = setTimeout(function () {
+      api("discover").then(function (d) {
+        state.disco = d;
+        renderDisco();
+        if (d.running) {
+          pollDisco();
+        } else {
+          reloadAll();
+          toast("<b>Автопоиск завершён.</b> Проверено " + d.checked + ", добавлено " + d.added + ".");
+        }
+      }).catch(function () {});
+    }, 1200);
+  }
+
+  function startDiscovery() {
+    var btn = document.querySelector("[data-discover-start]");
+    if (btn) btn.disabled = true;
+    api("discover", { method: "POST", body: { queries: 4, targets: 2, auto: true } })
+      .then(function (r) {
+        state.disco = r.discover || r;
+        setView("search");
+        renderDisco();
+        toast("<b>Поиск конкурентов запущен.</b> Парсер обходит выдачу и проверяет сайты.");
+        pollDisco();
+      })
+      .catch(function (e) { toast("Ошибка поиска: " + esc(e.message), true); })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+
   // ----------------------------------------------------------------- events
   document.addEventListener("click", function (e) {
     var t;
@@ -928,11 +1033,41 @@
       }
       if (t.dataset.view === "products") state.onlyWatch = false;
       setView(t.dataset.view);
+      if (t.dataset.view === "search") loadDisco();
       return;
     }
     if ((t = e.target.closest("[data-goto]"))) { setView(t.dataset.goto); return; }
     if ((t = e.target.closest("[data-export]"))) { window.location.href = "/api/export/products.csv"; toast("<b>CSV выгружается.</b>"); return; }
     if ((t = e.target.closest("[data-add-source]"))) { openAdd(); return; }
+    if ((t = e.target.closest("[data-bulk-source]"))) { openBulk(); return; }
+    if ((t = e.target.closest("[data-discover-start]"))) {
+      if (t.dataset.gotoDiscover !== undefined) setView("search");
+      startDiscovery();
+      return;
+    }
+    if ((t = e.target.closest("[data-discover-stop]"))) {
+      api("discover/stop", { method: "POST" }).then(function (r) {
+        state.disco = r.discover || r; renderDisco(); toast("Поиск останавливается…");
+      });
+      return;
+    }
+    if ((t = e.target.closest("[data-cand-accept]"))) {
+      var cid = Number(t.dataset.candAccept);
+      api("candidates/" + cid + "/accept", { method: "POST", body: { scan: true } }).then(function (r) {
+        toast("<b>Источник добавлен.</b> Запускаю обход.");
+        mergeCandidates(r);
+        renderDisco(); reloadAll();
+      }).catch(function (er) { toast("Ошибка: " + esc(er.message), true); });
+      return;
+    }
+    if ((t = e.target.closest("[data-cand-reject]"))) {
+      var rid = Number(t.dataset.candReject);
+      api("candidates/" + rid + "/reject", { method: "POST" }).then(function (r) {
+        mergeCandidates(r);
+        renderDisco();
+      });
+      return;
+    }
     if ((t = e.target.closest("[data-open-scan]"))) { startScan(); return; }
     if ((t = e.target.closest("[data-scan-one]"))) {
       var sid = Number(t.dataset.scanOne);
@@ -1057,6 +1192,13 @@
 
   document.addEventListener("change", function (e) {
     var t = e.target;
+    if (t && t.matches && t.matches("select[data-freq]")) {
+      var _sid = Number(t.dataset.freq);
+      api("competitors/" + _sid, { method: "PATCH", body: { freq: t.value } })
+        .then(function () { toast("Частота обхода обновлена."); loadSources(); })
+        .catch(function (er) { toast("Ошибка: " + esc(er.message), true); });
+      return;
+    }
     if (t.id === "pCat" || t.id === "pComp" || t.id === "pSort") {
       if (t.id === "pCat") state.filters.cat = t.value;
       if (t.id === "pComp") state.filters.comp = t.value;
@@ -1140,6 +1282,275 @@
     });
   });
 
+  // ------------------------------------------------- загрузка списка источников
+  function openBulk() {
+    $("#bulkBack").classList.add("on");
+    document.body.style.overflow = "hidden";
+    $("#bulkErr").classList.remove("show");
+    $("#bulkRegion").innerHTML = '<option value="">— как в строке / не указан —</option>' +
+      (state.boot && state.boot.regions || []).map(function (r) { return "<option>" + esc(r) + "</option>"; }).join("");
+    bulkPreview(null);
+  }
+
+  function impMod() { return window.RZ && window.RZ.imp; }
+
+  function bulkKnownDomains() {
+    var list = (state.sources && state.sources.sources) || [];
+    return list.map(function (s) { return impMod().domainOf(s.url); });
+  }
+
+  function bulkPlan() {
+    var mod = impMod();
+    if (!mod) return { add: [], skip: [], total: 0, rows: [] };
+    var parsed = mod.parseList($("#bulkText").value);
+    var plan = mod.planImport(parsed, bulkKnownDomains());
+    plan.total = parsed.total;
+    plan.sep = parsed.sep;
+    plan.header = parsed.header;
+    plan.rows = parsed.rows;
+    return plan;
+  }
+
+  function bulkPreview(plan) {
+    var box = $("#bulkPreview");
+    if (!plan) {
+      box.innerHTML = "Разбор покажет, сколько адресов добавится, а сколько отсеется как дубли или ошибки. " +
+        "Агрегаторы (Авито, Озон, Яндекс) отсеиваются автоматически.";
+      return;
+    }
+    if (!plan.total) {
+      box.innerHTML = '<span style="color:var(--red-dark)">В списке не нашлось ссылок. Вставьте по одной ссылке в строке или CSV с колонкой url.</span>';
+      return;
+    }
+    var html = '<div class="bulk-sum">' +
+      '<span><b>' + plan.total + '</b>строк в списке</span>' +
+      '<span><b style="color:var(--green,#1f7a3f)">' + plan.add.length + '</b>добавится</span>' +
+      '<span><b style="color:var(--red-dark)">' + plan.skip.length + '</b>отсеется</span>' +
+      '<span><b>' + esc(plan.sep === "\t" ? "TAB" : plan.sep) + '</b>разделитель' +
+      (plan.header ? ", шапка: " + esc(plan.header.join(" / ").slice(0, 40)) : "") + '</span></div>';
+    var rows = plan.add.slice(0, 8).map(function (a) {
+      return '<div class="ok"><span class="u">' + esc(a.url) + '</span><span class="r">добавим' +
+        (a.region ? " · " + esc(a.region) : "") + (a.freq ? " · " + esc(a.freq) : "") + '</span></div>';
+    }).concat(plan.skip.slice(0, 8).map(function (x) {
+      return '<div class="no"><span class="u">' + esc(x.value || "—") + '</span><span class="r">стр.' + x.line + " · " + esc(x.reason) + '</span></div>';
+    })).join("");
+    box.innerHTML = html + (rows ? '<div class="bulk-list">' + rows + '</div>' : "");
+    if (plan.add.length + plan.skip.length > 16) {
+      box.innerHTML += '<div class="bf-hint">показаны первые 8 + 8, всего ' + (plan.add.length + plan.skip.length) + '</div>';
+    }
+  }
+
+  function bulkCheck() {
+    var plan = bulkPlan();
+    bulkPreview(plan);
+    $("#bulkErr").classList.toggle("show", !plan.total);
+    return plan;
+  }
+
+  function bulkTemplate() {
+    var mod = impMod();
+    var text = (mod && mod.TEMPLATE) || "url;name;region;freq\n";
+    var name = "istochniki-shablon.csv";
+    var bridge = window.RZBridge;
+    if (bridge && typeof bridge.saveFile === "function") {
+      bridge.saveFile(name, text, "text/csv");
+      toast("<b>Шаблон сохранён:</b> " + esc(name));
+      return;
+    }
+    try {
+      var blob = new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+      toast("<b>Шаблон сохранён:</b> " + esc(name));
+    } catch (e) {
+      toast("Шаблон: не удалось сохранить файл", true);
+    }
+  }
+
+  function bulkSubmit(e) {
+    e.preventDefault();
+    var plan = bulkCheck();
+    if (!plan.total) return;
+    var btn = $("#bulkSubmit");
+    btn.disabled = true;
+    btn.textContent = "Загружаю…";
+    api("competitors/import", {
+      method: "POST",
+      body: {
+        text: $("#bulkText").value,
+        region: $("#bulkRegion").value,
+        freq: $("#bulkFreq").value,
+        scanNow: $("#bulkScan").checked
+      }
+    }).then(function (r) {
+      btn.disabled = false;
+      btn.textContent = "Загрузить";
+      if (!r.added.length) {
+        bulkPreview({ total: r.total, add: [], skip: r.skipped, sep: r.sep, header: r.header });
+        toast("<b>Ничего не добавлено.</b> Все адреса уже есть или некорректны", true);
+        return;
+      }
+      $("#bulkBack").classList.remove("on");
+      document.body.style.overflow = "";
+      toast("<b>Добавлено " + r.added.length + " " + plural(r.added.length, "источник", "источника", "источников") + ".</b>" +
+        (r.skipped.length ? " Пропущено: " + r.skipped.length : ""));
+      reloadAll();
+      if (r.scan && r.scan.ok) { state.scanning = true; openScanModal("Обход списка"); pollScan(); }
+    }).catch(function (er) {
+      // серверная версия может не знать маршрут импорта — тогда добавляем по одному
+      if (plan.add.length) return bulkSequential(plan, btn);
+      btn.disabled = false;
+      btn.textContent = "Загрузить";
+      $("#bulkErr").textContent = er.message || "Не удалось загрузить список";
+      $("#bulkErr").classList.add("show");
+    });
+  }
+
+  function bulkSequential(plan, btn) {
+    var i = 0, okCount = 0, fails = [];
+    function step() {
+      if (i >= plan.add.length) {
+        btn.disabled = false;
+        btn.textContent = "Загрузить";
+        if (!okCount) {
+          $("#bulkErr").textContent = "Не удалось добавить ни одного источника" + (fails.length ? ": " + fails[0] : "");
+          $("#bulkErr").classList.add("show");
+          return;
+        }
+        $("#bulkBack").classList.remove("on");
+        document.body.style.overflow = "";
+        toast("<b>Добавлено " + okCount + " " + plural(okCount, "источник", "источника", "источников") + ".</b>" +
+          (fails.length ? " Пропущено: " + fails.length : ""));
+        reloadAll();
+        return;
+      }
+      var row = plan.add[i++];
+      btn.textContent = "Добавляю " + i + " из " + plan.add.length + "…";
+      api("competitors", {
+        method: "POST",
+        body: { url: row.url, name: row.name, region: row.region || $("#bulkRegion").value,
+                freq: row.freq || $("#bulkFreq").value, scanNow: false }
+      }).then(function () { okCount++; step(); })
+        .catch(function (e) { fails.push((row.url || "") + ": " + (e.message || "ошибка")); step(); });
+    }
+    step();
+  }
+
+  // вставка из буфера: сначала мост Android, потом браузерный API
+  function bulkPasteText(text) {
+    var area = $("#bulkText");
+    var cur = area.value;
+    var ins = String(text || "").replace(/\r\n/g, "\n").replace(/\s+$/, "");
+    area.value = cur && cur.trim() ? cur.replace(/\s+$/, "") + "\n" + ins : ins;
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    var plan = bulkCheck();
+    var hint = $("#bulkPasteHint");
+    hint.className = "bf-hint";
+    hint.textContent = "вставлено " + ins.split("\n").filter(function (l) { return l.trim(); }).length +
+      " строк · добавится " + plan.add.length;
+    area.scrollTop = area.scrollHeight;
+    toast("<b>Вставлено из буфера.</b> Строк: " + plan.total + ", добавится: " + plan.add.length);
+  }
+
+  function bulkPaste() {
+    var bridge = window.RZBridge;
+    var hint = $("#bulkPasteHint");
+    if (bridge && typeof bridge.readClipboard === "function") {
+      var fromBridge = "";
+      try { fromBridge = bridge.readClipboard() || ""; } catch (e) { fromBridge = ""; }
+      if (fromBridge.trim()) { bulkPasteText(fromBridge); return; }
+    }
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        if (t && t.trim()) { bulkPasteText(t); return; }
+        hint.className = "bf-hint bad";
+        hint.textContent = "в буфере нет текста — скопируйте список и нажмите снова";
+        toast("<b>Буфер пуст.</b> Скопируйте список ссылок", true);
+      }).catch(function () {
+        hint.className = "bf-hint bad";
+        hint.textContent = "браузер не дал доступ к буферу — вставьте вручную (Ctrl+V / долгое нажатие)";
+        toast("<b>Нет доступа к буферу.</b> Вставьте текст вручную", true);
+      });
+      return;
+    }
+    hint.className = "bf-hint bad";
+    hint.textContent = "буфер недоступен — вставьте вручную (Ctrl+V / долгое нажатие)";
+    toast("<b>Буфер недоступен.</b> Вставьте текст вручную", true);
+  }
+
+  // та же вставка в окне «Новый источник» — только одна строка адреса
+  function addPasteClick() {
+    var hint = $("#addPasteHint");
+    function use(text) {
+      var first = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); })
+        .filter(Boolean)[0] || "";
+      if (!first) return false;
+      var m = /https?:\/\/[^\s;,|]+|(?:[\w-]+\.)+[a-zа-я]{2,}(?:\/[^\s;,|]*)?/i.exec(first);
+      $("#addUrl").value = m ? m[0] : first;
+      $("#addErr").classList.remove("show");
+      hint.className = "bf-hint";
+      hint.textContent = /^https?:/.test($("#addUrl").value) ? "вставлено из буфера" : "вставлено, проверьте адрес";
+      $("#addUrl").focus();
+      return true;
+    }
+    var bridge = window.RZBridge, raw = "";
+    if (bridge && typeof bridge.readClipboard === "function") {
+      try { raw = bridge.readClipboard() || ""; } catch (e) { raw = ""; }
+    }
+    if (raw && use(raw)) return;
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        if (!use(t)) { hint.className = "bf-hint bad"; hint.textContent = "в буфере нет текста"; }
+      }).catch(function () {
+        hint.className = "bf-hint bad";
+        hint.textContent = "нет доступа к буферу — вставьте вручную";
+      });
+      return;
+    }
+    hint.className = "bf-hint bad";
+    hint.textContent = "буфер недоступен — вставьте вручную";
+  }
+
+  $("#bulkPaste").addEventListener("click", bulkPaste);
+  $("#bulkClear").addEventListener("click", function () {
+    $("#bulkText").value = "";
+    $("#bulkText").dispatchEvent(new Event("input", { bubbles: true }));
+    $("#bulkFileName").textContent = "файл не выбран · кодировка UTF-8 · до 200 строк";
+    $("#bulkPasteHint").className = "bf-hint";
+    $("#bulkPasteHint").textContent = "скопируйте список заранее — вставим одной кнопкой";
+    bulkPreview(null);
+  });
+
+  $("#addPaste").addEventListener("click", addPasteClick);
+  $("#bulkForm").addEventListener("submit", bulkSubmit);
+  $("#bulkCheck").addEventListener("click", bulkCheck);
+  $("#bulkTemplate").addEventListener("click", bulkTemplate);
+  $("#bulkText").addEventListener("input", function () { bulkPreview(null); });
+  $("#bulkFile").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var name = f.name;
+    var hint = $("#bulkFileName");
+    hint.textContent = name + " · " + Math.max(1, Math.round(f.size / 1024)) + " КБ · читаю…";
+    hint.className = "bf-hint";
+    var reader = new FileReader();
+    reader.onload = function () {
+      $("#bulkText").value = String(reader.result || "").replace(/^\ufeff/, "");
+      var plan = bulkCheck();
+      hint.textContent = name + " · строк " + plan.total + " · добавится " + plan.add.length +
+        (plan.skip.length ? " · отсеется " + plan.skip.length : "");
+      hint.className = "bf-hint" + (plan.total ? "" : " bad");
+    };
+    reader.onerror = function () {
+      hint.textContent = name + " · не удалось прочитать файл";
+      hint.className = "bf-hint bad";
+    };
+    reader.readAsText(f, "utf-8");
+  });
+
   $("#repForm").addEventListener("submit", function (e) {
     e.preventDefault();
     createReport();
@@ -1157,7 +1568,7 @@
   // -------------------------------------------------------------------- boot
   function boot() {
     loadBoot().then(function () {
-      return reloadAll();
+      return Promise.all([reloadAll(), loadDisco()]);
     }).then(function () {
       setView("overview");
       var ov = state.ov;

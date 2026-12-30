@@ -444,3 +444,42 @@ td.soft{font-family:var(--mono);font-size:9.5px;color:var(--muted);white-space:n
 .kpi .num small{white-space:nowrap}
 .match-typical{color:var(--amber);font-size:8px;font-family:var(--mono);letter-spacing:.04em}
 .hide-imp{display:none!important}
+
+/* автопоиск конкурентов: найденные сайты */
+.cand{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.cand:last-child{border-bottom:0}
+.cand .ci{width:26px;height:26px;flex:0 0 26px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);border-radius:3px;color:var(--muted)}
+.cand .cb{flex:1;min-width:0}
+.cand .cb b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cand .cb span{display:block;font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cand .ca{display:flex;gap:6px;flex:0 0 auto}
+.cand .st{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:2px}
+.cand .st.new{background:var(--amber-soft);color:var(--amber)}
+.cand .st.added{background:#EAF3EA;color:#2F6B33}
+.cand .st.rejected{background:var(--surface-2);color:var(--muted)}
+
+/* ===== загрузка списка источников ===== */
+.frow textarea{width:100%;padding:9px 10px;border:1px solid var(--line-2);background:#fff;border-radius:2px;
+  font-family:var(--mono);font-size:11px;line-height:1.55;outline:none;resize:vertical;transition:.15s}
+.frow textarea:focus{border-color:var(--ink);box-shadow:0 0 0 2px rgba(23,26,29,.07)}
+.bulk-file .bf-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bulk-file input[type=file]{flex:1;min-width:180px;font-size:10.5px;font-family:var(--mono);color:var(--muted)}
+.bulk-file input[type=file]::file-selector-button{height:28px;padding:0 10px;margin-right:8px;border:1px solid var(--line-2);
+  background:#fff;border-radius:2px;font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.bf-hint{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:5px}
+.bf-hint.bad{color:var(--red-dark)}
+.bulk-sum{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:9.5px;margin-bottom:8px}
+.bulk-sum b{font-size:13px;display:block;font-family:var(--sans)}
+.bulk-list{max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:2px;background:var(--bg-2,#fafafa)}
+.bulk-list div{display:flex;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);font-size:10.5px;align-items:baseline}
+.bulk-list div:last-child{border-bottom:0}
+.bulk-list .u{font-family:var(--mono);font-size:9.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bulk-list .r{font-family:var(--mono);font-size:8.5px;color:var(--muted);white-space:nowrap}
+.bulk-list .ok .r{color:var(--green,#1f7a3f)}
+.bulk-list .no{opacity:.75}
+
+/* панель «вставить / очистить» — заметная рамка, отдельный блок под полем */
+.bf-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px;
+  background:var(--bg-2,#F7F5F1);border:1px dashed var(--line-2);border-radius:2px}
+.bf-tools .btn{height:30px}
+.bf-tools .bf-hint{flex:1;min-width:120px;margin:0}
