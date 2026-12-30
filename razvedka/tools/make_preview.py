@@ -15,6 +15,7 @@ OUT = os.path.join(ROOT, "preview-offline.html")
 
 SCRIPTS = [
     "snapshot.js",
+    "offline/seo_snapshot.js",
     "rz/rz-extract.js",
     "rz/rz-match.js",
     "rz/rz-robots.js",
@@ -43,7 +44,12 @@ def main() -> None:
 
     blocks = []
     for name in SCRIPTS:
-        js = open(os.path.join(WEB, name), encoding="utf-8").read()
+        script_path = os.path.join(WEB, name)
+        if name == "offline/seo_snapshot.js" and not os.path.exists(script_path):
+            # make_preview.py можно запустить до первого make_snapshot.py.
+            js = 'window.__SEO__ = {"available":false,"error":"SEO-данные не включены"};'
+        else:
+            js = open(script_path, encoding="utf-8").read()
         # внутри <script> нельзя оставлять закрывающие теги в строковых литералах
         js = js.replace("</script", "<\\/script").replace("<!--", "<\\!--")
         html = re.sub(r'<script src="/%s(?:\?[^"]*)?"></script>\n?' % re.escape(name), "", html)
