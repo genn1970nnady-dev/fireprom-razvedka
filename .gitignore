@@ -2,3 +2,6 @@ __pycache__/
 razvedka/preview-offline.html
 razvedka/preview-offline.html
 *.bak*
+
+*.bak*
+*.bak_*
