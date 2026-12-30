@@ -269,7 +269,7 @@ def gap_rows(conn, my_domain, comp_domain, limit=None, engine='all', region='spb
             SELECT 1 FROM domain_keyword_stats s
             WHERE s.snapshot_date = ? AND s.keyword_id = k.id AND s.region = ?
                   AND s.domain_id = (SELECT id FROM domains WHERE domain = ?)
-                  AND s.position IS NOT NULL{eng_filter}
+                  AND s.position <= 50{eng_filter}
         )
         ORDER BY k.wordstat_count DESC
     '''
@@ -307,7 +307,7 @@ def gap():
               AND NOT EXISTS (SELECT 1 FROM domain_keyword_stats s
                               WHERE s.snapshot_date = ? AND s.keyword_id = k.id AND s.region = ?
                                     AND s.domain_id = (SELECT id FROM domains WHERE domain = ?)
-                                    AND s.position IS NOT NULL{eng_filter_t})
+                                    AND s.position <= 50{eng_filter_t})
         )''', (latest, comp, region, *eng_args_t, latest, region, my, *eng_args_t)).fetchone()
     conn.close()
     return jsonify({'my': my, 'competitor': comp, 'engine': engine, 'latest': latest, 'region': region,

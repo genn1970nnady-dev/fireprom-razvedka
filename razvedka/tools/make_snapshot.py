@@ -5,8 +5,9 @@
 Кладёт в mobile/assets/web/:
   snapshot.js      — данные (bootstrap, overview, products, детали, источники, отчёты, сигналы)
   offline-api.js   — подмена fetch для /api/* (только чтение)
-  offline/index.html — копия web/index.html с подключёнными snapshot.js + offline-api.js
+  offline/index.html — копия web/index.html с подключёнными модулями rz/* и local-api.js
   app.css, app.js  — копии фронтенда
+  rz/*             — порт ядра на JS: извлечение, сопоставление, robots, хранилище, API
   offline/reports/ — файлы отчётов (HTML/CSV), чтобы ссылки открывались без сервера
 
 Запуск: python3 tools/make_snapshot.py
@@ -26,8 +27,22 @@ sys.path.insert(0, ROOT)
 from core import api, db  # noqa: E402
 from core.extract import CATS, REGIONS_SZFO  # noqa: E402
 
-ASSETS = os.path.join(ROOT, "mobile", "assets", "web")
+ASSETS = os.path.join(ROOT, "web")
 WEB = os.path.join(ROOT, "web")
+RZ_SRC = os.path.join(WEB, "rz")
+
+# порядок важен: данные → модули ядра → локальный API → интерфейс
+LOCAL_SCRIPTS = [
+    "snapshot.js",
+    "rz/rz-extract.js",
+    "rz/rz-match.js",
+    "rz/rz-robots.js",
+    "rz/rz-discover.js",
+    "rz/rz-import.js",
+    "rz/rz-store.js",
+    "rz/rz-api.js",
+    "local-api.js",
+]
 
 
 def jdump(obj) -> str:
@@ -80,14 +95,18 @@ def main() -> int:
 
     # фронтенд
     for name in ("app.css", "app.js"):
-        shutil.copyfile(os.path.join(WEB, name), os.path.join(ASSETS, name))
+        src = os.path.join(WEB, name)
+        dst = os.path.join(ASSETS, name)
+        if os.path.abspath(src) != os.path.abspath(dst):
+            shutil.copyfile(src, dst)
 
     html = open(os.path.join(WEB, "index.html"), encoding="utf-8").read()
-    inject = ('<script src="/snapshot.js"></script>\n'
-              '<script src="/offline-api.js"></script>\n')
+    inject = "".join(
+        '<script src="/%s"></script>\n' % src for src in LOCAL_SCRIPTS
+    )
     if "/snapshot.js" not in html:
-        html = html.replace('<script src="app.js"></script>',
-                            inject + '<script src="app.js"></script>')
+        html = re.sub(r'<script src="/?app\.js[^"]*"></script>',
+                      lambda m: inject + m.group(0), html, count=1)
     # офлайн-бандл — это index.html в подпапке, ссылки на статику делаем абсолютными
     html = re.sub(r'(src|href)="(?!https?:|/|#|data:)([^"]+)"', lambda m: f'{m.group(1)}="/{m.group(2)}"', html)
     with open(os.path.join(ASSETS, "offline", "index.html"), "w", encoding="utf-8") as fh:

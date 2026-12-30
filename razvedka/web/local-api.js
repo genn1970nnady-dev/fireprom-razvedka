@@ -203,3 +203,32 @@
     background: (root.RZBridge && root.RZBridge.monitoringState) ? root.RZBridge.monitoringState() : "нет"
   };
 })(typeof window !== "undefined" ? window : globalThis);
+
+/* --- RZ bridge shim для MainActivity (APK) --- */
+;(function(){
+  try {
+    window.RZ = window.RZ || {};
+    if (typeof window.RZ.applyPriceUpdate !== 'function') {
+      window.RZ.applyPriceUpdate = function(payload){
+        payload = payload || {};
+        try {
+          if (window.RZ && window.RZ.imp && typeof window.RZ.imp.applyPriceUpdate === 'function')
+            return window.RZ.imp.applyPriceUpdate(payload);
+        } catch(e) {}
+        try {
+          var snap = window.__SNAPSHOT__;
+          if (snap && Array.isArray(snap.products) && payload.productId != null) {
+            for (var i = 0; i < snap.products.length; i++) {
+              if (String(snap.products[i].id) === String(payload.productId)) {
+                snap.products[i].price = payload.price;
+                break;
+              }
+            }
+          }
+        } catch(e) {}
+        try { window.dispatchEvent(new CustomEvent('rz:price-updated', { detail: payload })); } catch(e) {}
+        return 'OK';
+      };
+    }
+  } catch(e) {}
+})();
